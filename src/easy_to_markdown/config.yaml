@@ -2,6 +2,18 @@ pdf:
   dpi: 200
   img_suffix: webp
 
+parse:
+  device: cpu # "cpu" || "cuda:0"
+  conf: 0.25 # gt=0, le=1
+  padding: 5 # paddle 识别方框的容错空间
+  max_retry: 3 # LLM最大尝试3次
+  font_scale: 0.6 # 字体缩放
+  font_space: 4 # 字体间隔
+  border_space: 4 # 边框间隔
+  border_line: 2 # 边框大小
+  font_pos_step: 10 # 字体摆放试错空间
+  thickness: 2 # 字体厚度
+
 llm:
   mode: api
   model: gpt-4.1

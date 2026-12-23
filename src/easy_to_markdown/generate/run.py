@@ -38,7 +38,17 @@ async def cli_run_command(args):
 
     parsing_info = ParsingInfo(
         image_list=image_info.img_info,
+        device=config.parse.device,
         llm_conf=api_model_config,
+        conf=config.parse.conf,
+        padding=config.parse.padding,
+        max_retry=config.parse.max_retry,
+        font_scale=config.parse.font_scale,
+        font_space=config.parse.font_space,
+        border_space=config.parse.border_space,
+        border_line=config.parse.border_line,
+        font_pos_step=config.parse.font_pos_step,
+        thickness=config.parse.thickness,
     )
 
     layout = LayoutParsing(parsing_info=parsing_info)

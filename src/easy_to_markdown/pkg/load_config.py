@@ -1,6 +1,7 @@
 import argparse
 import os
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
@@ -31,9 +32,23 @@ class LLMConfig(BaseConfig):
     api_key: str = ""
 
 
+class ParseConfig(BaseConfig):
+    device: Literal["cpu", "cuda:0"] = "cpu"
+    conf: float = Field(default=0.25, gt=0, le=1)
+    padding: int = Field(default=5, ge=0)
+    max_retry: int = Field(default=3, ge=1)
+    font_scale: float = Field(default=0.6, gt=0.1)
+    font_space: int = Field(default=4, ge=1)
+    border_space: int = Field(default=4, ge=1)
+    border_line: int = Field(default=2, ge=1)
+    font_pos_step: int = Field(default=10, ge=1)
+    thickness: int = Field(default=2, ge=1)
+
+
 class ConvertConfig(BaseConfig):
     io: IOConfig
     pdf: PDFConfig = Field(default_factory=PDFConfig)
+    parse: ParseConfig = Field(default_factory=ParseConfig)
     llm: LLMConfig = Field(default_factory=LLMConfig)
 
 
@@ -88,6 +103,7 @@ def build_config(args: argparse.Namespace) -> ConvertConfig:
             dpi=pdf_config["dpi"],
             img_suffix=pdf_config["img_suffix"],
         ),
+        parse=config.get("parse", {}),
         llm=LLMConfig(
             model=llm_config["model"],
             temperature=llm_config["temperature"],
