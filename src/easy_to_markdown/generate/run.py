@@ -1,20 +1,8 @@
-import re
-from pathlib import Path
-
 from easy_to_markdown import pkg
 from easy_to_markdown.generate.layout_parsing import LayoutParsing, ParsingInfo
 from easy_to_markdown.llm_model import APIModelConfig
 from easy_to_markdown.pkg.load_config import build_config
 from easy_to_markdown.pkg.pdf_to_image import PdfInfo, PdfToImage
-
-
-def get_page_number(path: Path) -> int:
-    match = re.search(r"\d+", path.stem)
-
-    if match is None:
-        raise ValueError(f"Invalid page filename: {path.name}")
-
-    return int(match.group())
 
 
 async def cli_run_command(args):
