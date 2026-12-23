@@ -14,3 +14,5 @@ DISABLE_AUTO_LOGGING_CONFIG = (
 AllowedFileExt = ('pdf', 'png', 'jpg', 'jpeg', 'webp')
 Unknown = 'unknown'
 PageName = "page_"
+
+PDF_IMAGE = "pdf_image"

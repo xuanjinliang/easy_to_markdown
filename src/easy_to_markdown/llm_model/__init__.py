@@ -1,7 +1,8 @@
-from pydantic import BaseModel, Field
-from typing import Literal, Type, Union, Any
 import logging
 from logging import NullHandler
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
@@ -25,14 +26,13 @@ class APIModelConfig(BaseModel):
     max_output_tokens: int = Field(ge=0, le=65535, default=8192)
     thinking_budget: int = 0
     temperature: float = Field(ge=0, le=2, default=1)
-    reasoning_effort: Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None = None
+    reasoning_effort: (
+        Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
+    ) = None
     max_retry: int = Field(default=3, ge=1)
     model_client_stream: bool = True
     parallel_tool_calls: bool = True
-    text_format: Union[
-        TextFormat,
-        Type[BaseModel]
-    ] = TextFormat()
+    text_format: TextFormat | type[BaseModel] = TextFormat()
     extra_args: dict[str, Any] = Field(default_factory=dict)
     workers: int = Field(default=4, ge=1)
 
@@ -56,14 +56,13 @@ class ClientConfig(BaseModel):
     max_output_tokens: int = Field(ge=0, le=65535, default=8192)
     thinking_budget: int = 5000
     temperature: float = Field(ge=0, le=2, default=1)
-    reasoning_effort: Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None = "medium"
+    reasoning_effort: (
+        Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
+    ) = "medium"
     max_retry: int = Field(default=3, ge=1)
     model_client_stream: bool = True
     parallel_tool_calls: bool = True
-    text_format: Union[
-        TextFormat,
-        Type[BaseModel]
-    ] = TextFormat()
+    text_format: TextFormat | type[BaseModel] = TextFormat()
     extra_args: dict[str, Any] = Field(default_factory=dict)
 
 

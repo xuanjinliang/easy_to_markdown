@@ -27,8 +27,8 @@ class PDFConfig(BaseConfig):
 class LLMConfig(BaseConfig):
     model: str | None = None
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
-    base_url: str | None = None
-    api_key: str | None = None
+    base_url: str = ""
+    api_key: str = ""
 
 
 class ConvertConfig(BaseConfig):

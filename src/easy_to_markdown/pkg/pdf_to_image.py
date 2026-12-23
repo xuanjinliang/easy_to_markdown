@@ -55,7 +55,7 @@ class PdfToImage:
 
     def save_image(self) -> PdfResponse:
 
-        output_image = os.path.join(self.output_dir, "pdf_image")
+        output_image = os.path.join(self.output_dir, pkg.PDF_IMAGE)
         ensure_dir(output_image)
 
         image_info = []

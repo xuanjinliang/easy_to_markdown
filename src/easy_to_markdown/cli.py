@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import logging
 import sys
 import warnings
@@ -111,10 +112,6 @@ def _get_parser():
     return parser
 
 
-def _execute(args):
-    args.executor(args)
-
-
 def main():
     logger.setLevel(logging.INFO)
     warnings.filterwarnings("default", category=CLIDeprecationWarning)
@@ -123,7 +120,7 @@ def main():
     if args.subcommand is None:
         parser.print_usage(sys.stderr)
         sys.exit(2)
-    _execute(args)
+    asyncio.run(args.executor(args))
 
 
 if __name__ == "__main__":
