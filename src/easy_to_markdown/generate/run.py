@@ -37,7 +37,6 @@ async def cli_run_command(args):
     )
 
     parsing_info = ParsingInfo(
-        image_list=image_info.img_info,
         device=config.parse.device,
         llm_conf=api_model_config,
         conf=config.parse.conf,
@@ -52,3 +51,6 @@ async def cli_run_command(args):
     )
 
     layout = LayoutParsing(parsing_info=parsing_info)
+    results = await layout.run(
+        image_list=image_info.img_info, output_dir=image_info.output_dir
+    )

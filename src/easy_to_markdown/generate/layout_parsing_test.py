@@ -48,7 +48,6 @@ class TestLayout(unittest.IsolatedAsyncioTestCase):
         # ]
 
         parsing_info = ParsingInfo(
-            image_list=image_list,
             llm_conf=APIModelConfig(
                 model=self.model_path,
                 temperature=0,
@@ -87,7 +86,6 @@ class TestLayout(unittest.IsolatedAsyncioTestCase):
             )
 
         parsing_info = ParsingInfo(
-            image_list=image_list,
             llm_conf=APIModelConfig(
                 model=self.model_path,
                 temperature=0,
@@ -119,7 +117,6 @@ class TestLayout(unittest.IsolatedAsyncioTestCase):
             )
 
         parsing_info = ParsingInfo(
-            image_list=image_list,
             llm_conf=APIModelConfig(
                 model=self.model_path,
                 temperature=0,
@@ -157,7 +154,6 @@ class TestLayout(unittest.IsolatedAsyncioTestCase):
             )
 
         parsing_info = ParsingInfo(
-            image_list=image_list,
             llm_conf=APIModelConfig(
                 model=self.model_path,
                 temperature=0,

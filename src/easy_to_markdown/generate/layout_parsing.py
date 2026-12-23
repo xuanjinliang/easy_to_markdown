@@ -1,37 +1,50 @@
 import asyncio
-import os
-import numpy as np
-from pydantic import BaseModel, Field
-from typing import Literal
-from easy_to_markdown.pkg.pdf_to_image import ImageResponse
-from src.easy_to_markdown.pkg.draw_label import BboxLabel
-from concurrent.futures import ThreadPoolExecutor
-from easy_to_markdown.mode_interface.layout.pp_doclayout import PPDocLayout
-from easy_to_markdown.generate import (FileParsingResult, ParsingResult, TableInfo,
-                                       TableCellCategory, ColumnsInfo)
-from easy_to_markdown.generate.block_process import set_block_process, remove_repeat_blocks
-from easy_to_markdown.llm_model import APIModelConfig
-from easy_to_markdown.pkg.common import ensure_dir, chunk_list
-from PIL import Image
-from pathlib import Path
-import cv2
-from easy_to_markdown.generate.font_position import layout_labels, draw_labels_info
-from easy_to_markdown.generate.set_block_content import SetBlockContent
-from typing import Optional
-from easy_to_markdown.mode_interface.table import TablePosition
-from src.easy_to_markdown.generate.table_cell_position import clean_cell_detections, table_cell_category
-from easy_to_markdown.generate.table_cell_content import TableCellOCRContent
-from easy_to_markdown.mode_interface.table.table_structure_recognition import TableStructureRecognition
-from easy_to_markdown.mode_interface.ocr import pp_ocr, OCRContent
 import logging
+import os
+from concurrent.futures import ThreadPoolExecutor
 from logging import NullHandler
+from pathlib import Path
+from typing import Literal
+
+import cv2
+import numpy as np
+from PIL import Image
+from pydantic import BaseModel, Field
+
+from easy_to_markdown.generate import (
+    ColumnsInfo,
+    FileParsingResult,
+    ParsingResult,
+    TableCellCategory,
+    TableInfo,
+)
+from easy_to_markdown.generate.block_process import (
+    remove_repeat_blocks,
+    set_block_process,
+)
+from easy_to_markdown.generate.font_position import draw_labels_info, layout_labels
+from easy_to_markdown.generate.set_block_content import SetBlockContent
+from easy_to_markdown.generate.table_cell_content import TableCellOCRContent
+from easy_to_markdown.llm_model import APIModelConfig
+from easy_to_markdown.mode_interface.layout.pp_doclayout import PPDocLayout
+from easy_to_markdown.mode_interface.ocr import OCRContent, pp_ocr
+from easy_to_markdown.mode_interface.table import TablePosition
+from easy_to_markdown.mode_interface.table.table_structure_recognition import (
+    TableStructureRecognition,
+)
+from easy_to_markdown.pkg.common import chunk_list, ensure_dir
+from easy_to_markdown.pkg.pdf_to_image import ImageResponse
+from src.easy_to_markdown.generate.table_cell_position import (
+    clean_cell_detections,
+    table_cell_category,
+)
+from src.easy_to_markdown.pkg.draw_label import BboxLabel
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
 
 
 class ParsingInfo(BaseModel):
-    image_list: list[ImageResponse]
     device: Literal["cpu", "cuda:0"] = "cpu"
     llm_conf: APIModelConfig | None
     conf: float = Field(default=0.25, gt=0, le=1)
@@ -55,10 +68,7 @@ class LayoutParsing:
         self.parsing_info = parsing_info
 
         # layout
-        self.model = PPDocLayout(
-            device=parsing_info.device,
-            conf=parsing_info.conf
-        )
+        self.model = PPDocLayout(device=parsing_info.device, conf=parsing_info.conf)
 
         # ocr
         # self.ocr_model = pp_ocr.PPOcrVl(device=parsing_info.device)
@@ -75,7 +85,9 @@ class LayoutParsing:
         for i, row_info in enumerate(table_info.table_list):
             for j, columns_info in enumerate(row_info.rows_list):
                 if columns_info.columns_blocks is not None:
-                    results = await self.set_block_content(file_parsing_data=[columns_info.columns_blocks])
+                    results = await self.set_block_content(
+                        file_parsing_data=[columns_info.columns_blocks]
+                    )
                     if len(results) > 0:
                         columns_info.columns_blocks = results[0]
                     continue
@@ -85,8 +97,11 @@ class LayoutParsing:
                     continue
 
                 ocr_content = columns_info.ocr_content
-                if (not isinstance(ocr_content, OCRContent) or
-                        len(ocr_content.bbox) <= 0 or len(ocr_content.content) <= 0):
+                if (
+                    not isinstance(ocr_content, OCRContent)
+                    or len(ocr_content.bbox) <= 0
+                    or len(ocr_content.content) <= 0
+                ):
                     continue
 
                 prompt = self.llm_model.set_ocr_content_prompt(ocr_content)
@@ -94,9 +109,7 @@ class LayoutParsing:
                     continue
 
                 message = self.llm_model.set_message(
-                    prompt=prompt,
-                    image_list=[image_path],
-                    system_info_type=3
+                    prompt=prompt, image_list=[image_path], system_info_type=3
                 )
                 messages.append(message)
                 columns_index.append((i, j))
@@ -111,7 +124,9 @@ class LayoutParsing:
 
         return table_info
 
-    async def set_block_content(self, file_parsing_data: list[FileParsingResult]) -> list[FileParsingResult]:
+    async def set_block_content(
+        self, file_parsing_data: list[FileParsingResult]
+    ) -> list[FileParsingResult]:
         for file_parsing in file_parsing_data:
             messages = []
             block_index: list[int] = []
@@ -120,7 +135,9 @@ class LayoutParsing:
                     continue
 
                 if block.table_info is not None:
-                    block.table_info = await self.set_table_content(table_info=block.table_info)
+                    block.table_info = await self.set_table_content(
+                        table_info=block.table_info
+                    )
                     continue
 
                 llm_crop_path = block.llm_crop_path
@@ -128,8 +145,11 @@ class LayoutParsing:
                     continue
 
                 ocr_content = block.ocr_content
-                if (not isinstance(ocr_content, OCRContent) or
-                        len(ocr_content.bbox) <= 0 or len(ocr_content.content) <= 0):
+                if (
+                    not isinstance(ocr_content, OCRContent)
+                    or len(ocr_content.bbox) <= 0
+                    or len(ocr_content.content) <= 0
+                ):
                     continue
 
                 prompt = self.llm_model.set_ocr_content_prompt(ocr_content)
@@ -137,9 +157,7 @@ class LayoutParsing:
                     continue
 
                 message = self.llm_model.set_message(
-                    prompt=prompt,
-                    image_list=[llm_crop_path],
-                    system_info_type=1
+                    prompt=prompt, image_list=[llm_crop_path], system_info_type=1
                 )
                 messages.append(message)
                 block_index.append(i)
@@ -153,12 +171,13 @@ class LayoutParsing:
 
         return file_parsing_data
 
-    def cell_inference(self,
-                       image_list: list[ImageResponse],
-                       output_dir: str,
-                       table_width: float,
-                       table_height: float
-                       ) -> list[TableCellCategory]:
+    def cell_inference(
+        self,
+        image_list: list[ImageResponse],
+        output_dir: str,
+        table_width: float,
+        table_height: float,
+    ) -> list[TableCellCategory]:
         if not image_list:
             return []
 
@@ -168,7 +187,9 @@ class LayoutParsing:
         exec_num = 0
         while exec_num < self.parsing_info.max_retry:
             try:
-                parsing_info_list = self.model.format(image_list=[item.image_path for item in image_list])
+                parsing_info_list = self.model.format(
+                    image_list=[item.image_path for item in image_list]
+                )
                 break
             except Exception as e:
                 logger.error(e)
@@ -177,31 +198,36 @@ class LayoutParsing:
 
         for i, blocks in enumerate(parsing_info_list):
             if not blocks:
-                category_list.append(TableCellCategory(
-                    category_type="text",
-                ))
+                category_list.append(
+                    TableCellCategory(
+                        category_type="text",
+                    )
+                )
                 continue
 
-            parsing_result = [
-                ParsingResult(**block.model_dump())
-                for block in blocks
-            ]
+            parsing_result = [ParsingResult(**block.model_dump()) for block in blocks]
 
             image_info = image_list[i]
 
             parsing_result = set_block_process(blocks=parsing_result)
             parsing_result = remove_repeat_blocks(blocks=parsing_result)
-            category = table_cell_category(blocks=parsing_result,
-                                           cell_image=image_info,
-                                           table_w=table_width,
-                                           table_h=table_height)
-            vis_path = self.draw_layout_boxes(image_info=image_info, blocks=parsing_result, output_dir=output_dir)
+            category = table_cell_category(
+                blocks=parsing_result,
+                cell_image=image_info,
+                table_w=table_width,
+                table_h=table_height,
+            )
+            vis_path = self.draw_layout_boxes(
+                image_info=image_info, blocks=parsing_result, output_dir=output_dir
+            )
 
             cell_category = TableCellCategory(
                 category_type=category,
             )
             if category == "unknown":
-                parsing_result = self.crop_blocks(image_info=image_info, blocks=parsing_result, output_dir=output_dir)
+                parsing_result = self.crop_blocks(
+                    image_info=image_info, blocks=parsing_result, output_dir=output_dir
+                )
 
                 cell_category.parsing_result = FileParsingResult(
                     img_info=image_info,
@@ -213,12 +239,13 @@ class LayoutParsing:
 
         return category_list
 
-    async def table_cell_handle(self,
-                                image_list: list[ImageResponse],
-                                output_dir: str,
-                                table_width: float,
-                                table_height: float
-                                ) -> list[TableCellCategory]:
+    async def table_cell_handle(
+        self,
+        image_list: list[ImageResponse],
+        output_dir: str,
+        table_width: float,
+        table_height: float,
+    ) -> list[TableCellCategory]:
 
         loop = asyncio.get_running_loop()
 
@@ -230,12 +257,14 @@ class LayoutParsing:
                 image_list,
                 output_dir,
                 table_width,
-                table_height
+                table_height,
             )
 
         return results
 
-    async def table_handle_item(self, table_pos: TablePosition) -> tuple[TablePosition, TableInfo | None]:
+    async def table_handle_item(
+        self, table_pos: TablePosition
+    ) -> tuple[TablePosition, TableInfo | None]:
         img_path = table_pos.crop_path
         table_content = table_pos.table_content
 
@@ -259,18 +288,22 @@ class LayoutParsing:
                     continue
 
                 row_and_col_pos.append((i, j))
-                img_path_list.append(ImageResponse(
-                    image_path=crop_info.image_path,
-                    width=crop_info.width,
-                    height=crop_info.height,
-                ))
+                img_path_list.append(
+                    ImageResponse(
+                        image_path=crop_info.image_path,
+                        width=crop_info.width,
+                        height=crop_info.height,
+                    )
+                )
 
         output_dir = Path(table_info.img_output_dir).parent
         tasks = []
 
         for batch in chunk_list(img_path_list, 4):
             task = asyncio.create_task(
-                self.table_cell_handle(batch, str(output_dir), table_info.width, table_info.height)
+                self.table_cell_handle(
+                    batch, str(output_dir), table_info.width, table_info.height
+                )
             )
             tasks.append(task)
 
@@ -288,19 +321,25 @@ class LayoutParsing:
                 unknown_row_and_col_pos.append(index)
 
         if len(unknown_category_list) > 0:
-            children_file_parsing = await self.table_handle(file_parsing_result=unknown_category_list)
+            children_file_parsing = await self.table_handle(
+                file_parsing_result=unknown_category_list
+            )
             for index, item in enumerate(children_file_parsing):
                 i, j = row_and_col_pos[unknown_row_and_col_pos[index]]
                 table_info.table_list[i].rows_list[j].columns_blocks = item
 
         return table_pos, table_info
 
-    async def table_handle(self, file_parsing_result: list[FileParsingResult]) -> list[FileParsingResult]:
+    async def table_handle(
+        self, file_parsing_result: list[FileParsingResult]
+    ) -> list[FileParsingResult]:
         if not file_parsing_result:
             return file_parsing_result
 
         table_structure_recognition = TableStructureRecognition(llm_conf=self.llm_conf)
-        list_table_position = await table_structure_recognition.format(file_parsing_result)
+        list_table_position = await table_structure_recognition.format(
+            file_parsing_result
+        )
 
         if len(list_table_position) <= 0:
             return file_parsing_result
@@ -322,10 +361,9 @@ class LayoutParsing:
 
         return file_parsing_result
 
-    def crop_blocks(self,
-                    image_info: ImageResponse,
-                    blocks: list[ParsingResult],
-                    output_dir: str) -> list[ParsingResult]:
+    def crop_blocks(
+        self, image_info: ImageResponse, blocks: list[ParsingResult], output_dir: str
+    ) -> list[ParsingResult]:
         if not blocks:
             return []
 
@@ -348,25 +386,24 @@ class LayoutParsing:
             copy_img = img
             for p, output_path in [(padding, ocr_output_dir), (30, llm_output_dir)]:
                 if output_path == llm_output_dir:
-                    if block.block_label_type in ['image', 'table']:
+                    if block.block_label_type in ["image", "table"]:
                         continue
 
                     draw_img = draw_labels_info(
                         image_info=image_info,
-                        bbox_label_list=[BboxLabel(block_label="", block_bbox=block.block_bbox)],
+                        bbox_label_list=[
+                            BboxLabel(block_label="", block_bbox=block.block_bbox)
+                        ],
                         font_scale=self.parsing_info.font_scale,
                         font_space=self.parsing_info.font_space,
                         border_space=self.parsing_info.border_space,
                         border_line=self.parsing_info.border_line,
                         font_pos_step=self.parsing_info.font_pos_step,
-                        thickness=self.parsing_info.thickness
+                        thickness=self.parsing_info.thickness,
                     )
 
                     if draw_img is not None:
-                        img_rgb = cv2.cvtColor(
-                            draw_img,
-                            cv2.COLOR_BGR2RGB
-                        )
+                        img_rgb = cv2.cvtColor(draw_img, cv2.COLOR_BGR2RGB)
 
                         copy_img = Image.fromarray(np.asarray(img_rgb))
 
@@ -382,7 +419,7 @@ class LayoutParsing:
 
                 crop_img = copy_img.crop((crop_x1, crop_y1, crop_x2, crop_y2))
 
-                crop_name = f'{block.block_id}_{block.block_label}.webp'
+                crop_name = f"{block.block_id}_{block.block_label}.webp"
                 crop_path = os.path.join(output_path, crop_name)
 
                 crop_img.save(crop_path)
@@ -396,10 +433,9 @@ class LayoutParsing:
 
         return blocks
 
-    def draw_layout_boxes(self,
-                          image_info: ImageResponse,
-                          blocks: list[ParsingResult],
-                          output_dir: str) -> Optional[str]:
+    def draw_layout_boxes(
+        self, image_info: ImageResponse, blocks: list[ParsingResult], output_dir: str
+    ) -> str | None:
         if not blocks:
             return None
 
@@ -414,7 +450,7 @@ class LayoutParsing:
             border_space=self.parsing_info.border_space,
             border_line=self.parsing_info.border_line,
             font_pos_step=self.parsing_info.font_pos_step,
-            thickness=self.parsing_info.thickness
+            thickness=self.parsing_info.thickness,
         )
 
         if img is None:
@@ -427,9 +463,9 @@ class LayoutParsing:
 
         return None
 
-    def inference(self,
-                  image_list: list[ImageResponse],
-                  output_dir: str) -> list[FileParsingResult]:
+    def inference(
+        self, image_list: list[ImageResponse], output_dir: str
+    ) -> list[FileParsingResult]:
         if len(image_list) == 0:
             return []
 
@@ -451,26 +487,29 @@ class LayoutParsing:
         for i, blocks in enumerate(parsing_info_list):
             image_info = image_list[i]
 
-            parsing_result = [
-                ParsingResult(**block.model_dump())
-                for block in blocks
-            ]
+            parsing_result = [ParsingResult(**block.model_dump()) for block in blocks]
 
             parsing_result = set_block_process(blocks=parsing_result)
             parsing_result = remove_repeat_blocks(blocks=parsing_result)
-            parsing_result = self.crop_blocks(image_info=image_info, blocks=parsing_result, output_dir=output_dir)
-            vis_path = self.draw_layout_boxes(image_info=image_info, blocks=parsing_result, output_dir=output_dir)
-            file_parsing_list.append(FileParsingResult(
-                img_info=image_info,
-                vis_path=vis_path,
-                blocks=parsing_result,
-            ))
+            parsing_result = self.crop_blocks(
+                image_info=image_info, blocks=parsing_result, output_dir=output_dir
+            )
+            vis_path = self.draw_layout_boxes(
+                image_info=image_info, blocks=parsing_result, output_dir=output_dir
+            )
+            file_parsing_list.append(
+                FileParsingResult(
+                    img_info=image_info,
+                    vis_path=vis_path,
+                    blocks=parsing_result,
+                )
+            )
 
         return file_parsing_list
 
-    async def layout_handle_item(self,
-                                 image_list: list[ImageResponse],
-                                 output_dir: str) -> list[FileParsingResult]:
+    async def layout_handle_item(
+        self, image_list: list[ImageResponse], output_dir: str
+    ) -> list[FileParsingResult]:
         loop = asyncio.get_running_loop()
 
         async with self.pipeline_lock:
@@ -483,9 +522,16 @@ class LayoutParsing:
 
         return results
 
-    async def ocr_table_info_cell(self, cell_list: list[ColumnsInfo]) -> list[ColumnsInfo]:
+    async def ocr_table_info_cell(
+        self, cell_list: list[ColumnsInfo]
+    ) -> list[ColumnsInfo]:
         tasks = [
-            (i, cell.crop_info.image_path if cell.crop_info is not None else cell.image_path)
+            (
+                i,
+                cell.crop_info.image_path
+                if cell.crop_info is not None
+                else cell.image_path,
+            )
             for i, cell in enumerate(cell_list)
         ]
 
@@ -498,8 +544,11 @@ class LayoutParsing:
             )
 
         for (index, _), ocr_content in zip(tasks, results):
-            if len(ocr_content.content) <= 0 or len(ocr_content.bbox) == 0 or all(
-                    len(x) <= 0 for x in ocr_content.content):
+            if (
+                len(ocr_content.content) <= 0
+                or len(ocr_content.bbox) == 0
+                or all(len(x) <= 0 for x in ocr_content.content)
+            ):
                 cell_list[index].ocr_content = None
             else:
                 cell_list[index].ocr_content = ocr_content
@@ -517,7 +566,8 @@ class LayoutParsing:
                     file_parsing_result = cols.columns_blocks
                     if file_parsing_result is not None:
                         cols.columns_blocks = await self.ocr_handel_file_parsing(
-                            file_parsing_result=file_parsing_result)
+                            file_parsing_result=file_parsing_result
+                        )
 
         if len(columns_info_list) > 0:
             tasks = []
@@ -537,7 +587,9 @@ class LayoutParsing:
         exec_num = 0
         while exec_num < self.parsing_info.max_retry:
             try:
-                parsing_info_list = self.ocr_model.advanced_recognition(image_list=image_list)
+                parsing_info_list = self.ocr_model.advanced_recognition(
+                    image_list=image_list
+                )
                 break
             except Exception as e:
                 logger.error(e)
@@ -546,8 +598,7 @@ class LayoutParsing:
 
         return parsing_info_list
 
-    async def ocr_handle_item(self,
-                              blocks: list[ParsingResult]) -> list[ParsingResult]:
+    async def ocr_handle_item(self, blocks: list[ParsingResult]) -> list[ParsingResult]:
 
         text_blocks_index: list[tuple[int, str]] = []
         for index, block in enumerate(blocks):
@@ -560,7 +611,9 @@ class LayoutParsing:
                     continue
                 case "table":
                     if block.table_info is not None:
-                        block.table_info = await self.ocr_table_info(table_info=block.table_info)
+                        block.table_info = await self.ocr_table_info(
+                            table_info=block.table_info
+                        )
                     continue
 
             crop_img_path = block.crop_path
@@ -582,15 +635,20 @@ class LayoutParsing:
             )
 
         for (index, _), ocr_content in zip(text_blocks_index, results):
-            if len(ocr_content.content) <= 0 or len(ocr_content.bbox) == 0 or all(
-                    len(x) <= 0 for x in ocr_content.content):
+            if (
+                len(ocr_content.content) <= 0
+                or len(ocr_content.bbox) == 0
+                or all(len(x) <= 0 for x in ocr_content.content)
+            ):
                 blocks[index].ocr_content = None
             else:
                 blocks[index].ocr_content = ocr_content
 
         return blocks
 
-    async def ocr_handel_file_parsing(self, file_parsing_result: FileParsingResult) -> FileParsingResult:
+    async def ocr_handel_file_parsing(
+        self, file_parsing_result: FileParsingResult
+    ) -> FileParsingResult:
         blocks = file_parsing_result.blocks
         tasks = []
         for batch in chunk_list(blocks, 4):
@@ -601,9 +659,9 @@ class LayoutParsing:
         file_parsing_result.blocks = [x for r in results for x in r]
         return file_parsing_result
 
-    async def run(self,
-                  image_list: list[ImageResponse],
-                  output_dir: str) -> list[FileParsingResult]:
+    async def run(
+        self, image_list: list[ImageResponse], output_dir: str
+    ) -> list[FileParsingResult]:
         if not image_list or not output_dir:
             return []
 
@@ -623,6 +681,8 @@ class LayoutParsing:
             for file_parsing_result in file_parsing_data
         ]
 
-        file_parsing_data = await self.set_block_content(file_parsing_data=file_parsing_data)
+        file_parsing_data = await self.set_block_content(
+            file_parsing_data=file_parsing_data
+        )
 
         return file_parsing_data
