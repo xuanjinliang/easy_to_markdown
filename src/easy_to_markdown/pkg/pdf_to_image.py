@@ -1,11 +1,13 @@
 import os
+import uuid
+from pathlib import Path
+
+import pymupdf
+from PIL import Image
+from pydantic import BaseModel, Field
+
 from easy_to_markdown import pkg
 from easy_to_markdown.pkg.common import ensure_dir
-from pathlib import Path
-import pymupdf
-import uuid
-from pydantic import BaseModel, Field
-from PIL import Image
 
 
 class PdfInfo(BaseModel):
@@ -32,7 +34,7 @@ class PdfToImage:
         self.pdf_info = pdf_info
         file_path = Path(pdf_info.pdf_path)
 
-        output_dir = os.path.join(pkg.PdfTempDir, f"{file_path.stem}_{str(uuid.uuid4())}")
+        output_dir = os.path.join(pkg.PdfTempDir, f"{file_path.stem}_{uuid.uuid4()!s}")
         ensure_dir(output_dir)
         self.doc = pymupdf.open(pdf_info.pdf_path)
         self.file_path = file_path
@@ -59,19 +61,23 @@ class PdfToImage:
         image_info = []
         img_suffix = self.pdf_info.img_suffix
         for page, pix in self.pdf_page_generator():
-            output_path = os.path.join(output_image, f"{pkg.PageName}{page}.{img_suffix}")
+            output_path = os.path.join(
+                output_image, f"{pkg.PageName}{page}.{img_suffix}"
+            )
             width: int = pix.width
             height: int = pix.height
 
             img = Image.frombytes("RGB", (width, height), pix.samples)
             img.save(output_path, img_suffix, quality=100)
 
-            image_info.append(ImageResponse(
-                page_index=page,
-                image_path=output_path,
-                width=width,
-                height=height,
-            ))
+            image_info.append(
+                ImageResponse(
+                    page_index=page,
+                    image_path=output_path,
+                    width=width,
+                    height=height,
+                )
+            )
 
         return PdfResponse(
             pdf_info=self.pdf_info,

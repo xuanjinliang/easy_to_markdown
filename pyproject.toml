@@ -41,3 +41,4 @@ easy_to_markdown = "easy_to_markdown.cli:main"
 
 [tool.poetry.group.dev.dependencies]
 paddlepaddle = "^3.3.1"
+pytest = "^9.2.0"

@@ -1,23 +1,19 @@
-from pydantic import BaseModel
 from easy_to_markdown import pkg
 from easy_to_markdown.pkg.load_config import build_config
-from easy_to_markdown.pkg.pdf_to_image import PdfToImage, PdfInfo
-
-
-class ExecuteConfig(BaseModel):
-    pdf_config: PdfInfo
+from easy_to_markdown.pkg.pdf_to_image import PdfInfo
 
 
 def cli_run_command(args):
     config = build_config(args)
 
-    if config["temp_dir"] is not None:
-        pkg.PromptDir = config["temp_dir"]
+    if config.io.temp_dir is not None:
+        pkg.PdfTempDir = config.io.temp_dir
 
-    if config["output"] is not None:
-        pkg.MDDir = config["output"]
+    if config.io.output is not None:
+        pkg.MDDir = config.io.output
 
     print(config)
+
     # pdf_dpi = args.pdf_dpi
     # pdf_img_suffix = args.pdf_img_suffix
     #

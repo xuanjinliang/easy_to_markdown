@@ -1,11 +1,14 @@
 import argparse
 import logging
-import warnings
 import sys
-from easy_to_markdown.util.version import version
-from easy_to_markdown.util.deprecation import CLIDeprecationWarning, DeprecatedOptionAction
-from easy_to_markdown.util.logging import logger
+import warnings
+
+from easy_to_markdown import __version__
 from easy_to_markdown.generate.run import cli_run_command
+from easy_to_markdown.util.deprecation import (
+    CLIDeprecationWarning,
+)
+from easy_to_markdown.util.logging import logger
 
 
 def _get_parser():
@@ -15,9 +18,15 @@ def _get_parser():
     )
 
     parser.add_argument(
-        "-v", "--version", action="version", version=f"%(prog)s {version}", help="show version"
+        "-v",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="show version",
     )
-    subparsers = parser.add_subparsers(dest="subcommand", metavar="COMMAND", help="Available commands")
+    subparsers = parser.add_subparsers(
+        dest="subcommand", metavar="COMMAND", help="Available commands"
+    )
 
     convert_parser = subparsers.add_parser(
         "convert",
@@ -34,7 +43,8 @@ def _get_parser():
     io_group = convert_parser.add_argument_group("Input / Output")
 
     io_group.add_argument(
-        "-i", "--input",
+        "-i",
+        "--input",
         required=True,
         type=str,
         help="Input pdf path",
@@ -47,7 +57,8 @@ def _get_parser():
     )
 
     io_group.add_argument(
-        "-o", "--output",
+        "-o",
+        "--output",
         default=None,
         help="Output directory (default: current working directory)",
     )

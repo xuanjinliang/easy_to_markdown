@@ -1,6 +1,40 @@
 import argparse
-import yaml, os
+import os
 from pathlib import Path
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class BaseConfig(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+        validate_assignment=True,
+    )
+
+
+class IOConfig(BaseConfig):
+    input: Path
+    temp_dir: Path | None = None
+    output: Path | None = None
+
+
+class PDFConfig(BaseConfig):
+    dpi: int = Field(default=200, gt=0)
+    img_suffix: str = "webp"
+
+
+class LLMConfig(BaseConfig):
+    model: str | None = None
+    temperature: float = Field(default=0.0, ge=0.0, le=2.0)
+    base_url: str | None = None
+    api_key: str | None = None
+
+
+class ConvertConfig(BaseConfig):
+    io: IOConfig
+    pdf: PDFConfig = Field(default_factory=PDFConfig)
+    llm: LLMConfig = Field(default_factory=LLMConfig)
 
 
 def load_config(config_path: str | None) -> dict:
@@ -16,18 +50,21 @@ def load_config(config_path: str | None) -> dict:
         return yaml.safe_load(f) or {}
 
 
-def build_config(args: argparse.Namespace) -> dict:
+def build_config(args: argparse.Namespace) -> ConvertConfig:
     config = load_config(args.config)
 
     # PDF
     pdf_config = config.setdefault("pdf", {})
-    pdf_config["dpi"] = args.pdf_dpi if args.pdf_dpi is not None else pdf_config.get("dpi", 200)
+    pdf_config["dpi"] = (
+        args.pdf_dpi if args.pdf_dpi is not None else pdf_config.get("dpi", 200)
+    )
     pdf_config["img_suffix"] = (
         args.pdf_img_suffix
         if args.pdf_img_suffix is not None
         else pdf_config.get("img_suffix", "webp")
     )
 
+    # LLM
     llm_config = config.setdefault("llm", {})
 
     for key in ("model", "temperature", "base_url", "api_key"):
@@ -36,16 +73,25 @@ def build_config(args: argparse.Namespace) -> dict:
         if value is not None:
             llm_config[key] = value
 
-    api_key = (
-            args.api_key
-            or os.getenv("LLM_API_KEY")
-    )
+    api_key = args.api_key or os.getenv("LLM_API_KEY")
 
     if api_key is not None:
         llm_config.setdefault("api_key", api_key)
 
-    config["input"] = args.input
-    config["output"] = args.output
-    config["temp_dir"] = args.temp_dir
-
-    return config
+    return ConvertConfig(
+        io=IOConfig(
+            input=args.input,
+            temp_dir=args.temp_dir,
+            output=args.output,
+        ),
+        pdf=PDFConfig(
+            dpi=pdf_config["dpi"],
+            img_suffix=pdf_config["img_suffix"],
+        ),
+        llm=LLMConfig(
+            model=llm_config["model"],
+            temperature=llm_config["temperature"],
+            base_url=llm_config["base_url"],
+            api_key=llm_config["api_key"],
+        ),
+    )
