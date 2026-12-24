@@ -22,8 +22,7 @@ markdown:
   is_merge: True # 如果为true，过滤heard与footer
 
 llm:
-  mode: api
-  model: gpt-4.1
+  model: /Users/xuanjinliang/PycharmProjects/easy_to_markdown/src/easy_to_markdown/model/qwen_mlx/Qwen3-VL-8B-Instruct-8bit
   temperature: 0
-  base_url: https://api.openai.com/v1
-  api_key: 111111xxxxx
+  base_url: http://localhost:8777/v1
+  api_key: not-needed

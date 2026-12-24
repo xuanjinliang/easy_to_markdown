@@ -17,7 +17,7 @@ async def cli_run_command(args):
     if config.io.output is not None:
         pkg.MDDir = config.io.output
 
-    print(config)
+    # print(config)
 
     pdfToImage = PdfToImage(
         PdfInfo(

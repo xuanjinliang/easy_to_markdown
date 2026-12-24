@@ -137,7 +137,7 @@ class TestLayout(unittest.IsolatedAsyncioTestCase):
     async def test_layout_parsing_3(self):
         output_dir = os.path.join(
             pkg.PdfTempDir,
-            "[aimee alexis] IC(Individual)-INFLUENCER AGREEMENT-2025116-iqiyi OCT_0cc31c6a-bf5c-40cb-8849-9a1028757d33",
+            "demo2_b51e404f-f544-48f0-8597-6a3978ebcfc6",
         )
 
         webp_files = sorted(

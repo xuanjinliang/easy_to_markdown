@@ -26,6 +26,7 @@ from easy_to_markdown.generate.font_position import draw_labels_info, layout_lab
 from easy_to_markdown.generate.set_block_content import SetBlockContent
 from easy_to_markdown.generate.table_cell_content import TableCellOCRContent
 from easy_to_markdown.llm_model import APIModelConfig
+from easy_to_markdown.mode_interface.layout import LayoutResult
 from easy_to_markdown.mode_interface.layout.pp_doclayout import PPDocLayout
 from easy_to_markdown.mode_interface.ocr import OCRContent, pp_ocr
 from easy_to_markdown.mode_interface.table import TablePosition
@@ -469,23 +470,59 @@ class LayoutParsing:
         if len(image_list) == 0:
             return []
 
-        parsing_info_list = []
-        exec_num = 0
-        while exec_num < self.parsing_info.max_retry:
-            try:
-                parsing_info_list = self.model.format(
-                    image_list=[item.image_path for item in image_list]
-                )
+        image_list_path = [item.image_path for item in image_list]
+        parsing_info_list: list[list[LayoutResult] | None] = [None] * len(
+            image_list_path
+        )
+        pending_indices = list(range(len(image_list_path)))
+
+        for attempt in range(self.parsing_info.max_retry):
+            if not pending_indices:
                 break
-            except Exception as e:
-                logger.error(e)
-            finally:
-                exec_num += 1
+
+            try:
+                current_paths = [image_list_path[i] for i in pending_indices]
+
+                results = self.model.format(image_list=current_paths)
+
+                for idx, result in zip(pending_indices, results):
+                    if len(result) > 0:
+                        parsing_info_list[idx] = result
+
+            except Exception:
+                logger.exception(
+                    "Image parsing failed, attempt %s/%s",
+                    attempt + 1,
+                    self.parsing_info.max_retry,
+                )
+
+            pending_indices = [
+                i for i in pending_indices if parsing_info_list[i] is None
+            ]
+
+        if pending_indices:
+            logger.warning(
+                "Failed to parse images: %s",
+                pending_indices,
+            )
+
+        # exec_num = 0
+        # while exec_num < self.parsing_info.max_retry:
+        #     try:
+        #         parsing_info_list = self.model.format(image_list=image_list_path)
+        #         break
+        #     except Exception as e:
+        #         logger.error(e)
+        #     finally:
+        #         exec_num += 1
 
         file_parsing_list = []
 
         for i, blocks in enumerate(parsing_info_list):
             image_info = image_list[i]
+
+            if blocks is None or len(blocks) == 0:
+                continue
 
             parsing_result = [ParsingResult(**block.model_dump()) for block in blocks]
 
