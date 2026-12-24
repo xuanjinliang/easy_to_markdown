@@ -1,9 +1,11 @@
-from easy_to_markdown import pkg
-import os
-from pathlib import Path
-from huggingface_hub import snapshot_download
 import logging
+import os
 from logging import NullHandler
+from pathlib import Path
+
+from huggingface_hub import snapshot_download
+
+from easy_to_markdown import pkg
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
@@ -18,18 +20,18 @@ def download_model(repo_id: str, filename: str):
         local_dir=os.path.join(pkg.ModelDir, filename),
     )
 
-    logger.info(f"{repo_id} --> {str(model_path)}")
+    logger.info(f"{repo_id} --> {model_path!s}")
 
 
 def request_model_config() -> list[dict[str, str]]:
     config = [
         {
-            "repo_id": "PaddlePaddle/PP-DocLayoutV3",
-            "filename": "paddle/PP-DocLayoutV3",
+            "repo_id": "PaddlePaddle/PP-DocLayoutV4",
+            "filename": "paddle/PP-DocLayoutV4",
         },
         {
-            "repo_id": "PaddlePaddle/PaddleOCR-VL-1.6",
-            "filename": "paddle/PP-DocLayoutV3",
+            "repo_id": "PaddlePaddle/PaddleOCR-VL-1.8",
+            "filename": "paddle/PP-DocLayoutV4",
         },
         {
             "repo_id": "PaddlePaddle/PP-LCNet_x1_0_table_cls",
@@ -54,7 +56,7 @@ def request_model_config() -> list[dict[str, str]]:
         {
             "repo_id": "PaddlePaddle/RT-DETR-L_wireless_table_cell_det",
             "filename": "paddle/RT-DETR-L_wireless_table_cell_det",
-        }
+        },
     ]
 
     return config
@@ -73,6 +75,6 @@ def optional_model_config() -> dict[str, list[dict[str, str]]]:
                 "repo_id": "mlx-community/Qwen3-VL-8B-Instruct-8bit",
                 "filename": "qwen_mlx/Qwen3-VL-8B-Instruct-8bit",
             }
-        ]
+        ],
     }
     return config

@@ -14,10 +14,10 @@ class PPDocLayout(LayoutModel):
         self,
         device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu",
         conf: float = 0.25,
-        layout_merge_bboxes_mode: Literal["large", "small", "union"] | dict = "large",
+        # layout_merge_bboxes_mode: Literal["large", "small", "union"] | dict = "large",
         layout_nms: bool = True,
     ):
-        model_path = os.path.join(pkg.ModelDir, "paddle", "PP-DocLayoutV3")
+        model_path = os.path.join(pkg.ModelDir, "paddle", "PP-DocLayoutV4")
         ensure_dir(model_path)
 
         enable_hpi = False
@@ -26,10 +26,10 @@ class PPDocLayout(LayoutModel):
             enable_hpi = True
 
         self.model = LayoutDetection(
-            model_name="PP-DocLayoutV3",
+            model_name="PP-DocLayoutV4",
             model_dir=model_path,
             device=device,
-            layout_merge_bboxes_mode=layout_merge_bboxes_mode,
+            # layout_merge_bboxes_mode=layout_merge_bboxes_mode,
             threshold=conf,
             layout_nms=layout_nms,
             enable_hpi=enable_hpi,
