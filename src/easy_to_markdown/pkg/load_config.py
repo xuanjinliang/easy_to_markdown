@@ -54,6 +54,7 @@ class MarkdownConfig(BaseConfig):
 
 
 class ConvertConfig(BaseConfig):
+    debug: bool = False
     io: IOConfig
     pdf: PDFConfig = Field(default_factory=PDFConfig)
     parse: ParseConfig = Field(default_factory=ParseConfig)
@@ -103,6 +104,7 @@ def build_config(args: argparse.Namespace) -> ConvertConfig:
         llm_config.setdefault("api_key", api_key)
 
     return ConvertConfig(
+        debug=args.debug,
         io=IOConfig(
             input=args.input,
             temp_dir=args.temp_dir,

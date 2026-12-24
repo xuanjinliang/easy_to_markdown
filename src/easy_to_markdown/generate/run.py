@@ -1,3 +1,5 @@
+import json
+import logging
 import os
 
 from easy_to_markdown import pkg
@@ -6,6 +8,8 @@ from easy_to_markdown.generate.to_md import MarkdownJsonWriter, MarkdownWriter
 from easy_to_markdown.llm_model import APIModelConfig
 from easy_to_markdown.pkg.load_config import build_config
 from easy_to_markdown.pkg.pdf_to_image import PdfInfo, PdfToImage
+
+logger = logging.getLogger(__name__)
 
 
 async def cli_run_command(args):
@@ -17,7 +21,9 @@ async def cli_run_command(args):
     if config.io.output is not None:
         pkg.MDDir = config.io.output
 
-    # print(config)
+    if args.test_config:
+        logger.info(f"config --> {config}")
+        return
 
     pdfToImage = PdfToImage(
         PdfInfo(
@@ -57,6 +63,16 @@ async def cli_run_command(args):
     results = await layout.run(
         image_list=image_info.img_info, output_dir=image_info.output_dir
     )
+
+    if config.debug:
+        json_data = [r.model_dump() for r in results]
+        json_str = json.dumps(json_data, ensure_ascii=False, indent=2)
+        with open(
+            os.path.join(image_info.output_dir, "layout_result.json"),
+            "w",
+            encoding="utf-8",
+        ) as f:
+            f.write(json_str)
 
     md_json_writer = MarkdownJsonWriter(
         output_dir=str(pkg.MDDir),

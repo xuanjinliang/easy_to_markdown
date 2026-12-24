@@ -25,6 +25,19 @@ def _get_parser():
         version=f"%(prog)s {__version__}",
         help="show version",
     )
+
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Enable debug model",
+    )
+
+    parser.add_argument(
+        "--test-config",
+        action="store_true",
+        help="Test configuration content",
+    )
+
     subparsers = parser.add_subparsers(
         dest="subcommand", metavar="COMMAND", help="Available commands"
     )

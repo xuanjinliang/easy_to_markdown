@@ -1,11 +1,12 @@
 import logging
+
 from easy_to_markdown.pkg import DISABLE_AUTO_LOGGING_CONFIG
 
 logger = logging.getLogger("easy_to_markdown")
 
 
 def _set_up_logger():
-    if DISABLE_AUTO_LOGGING_CONFIG:
+    if DISABLE_AUTO_LOGGING_CONFIG or logger.handlers:
         return
 
     # Basically compatible with PaddleOCR 2.x, except for logging to stderr
