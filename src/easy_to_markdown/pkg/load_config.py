@@ -45,10 +45,19 @@ class ParseConfig(BaseConfig):
     thickness: int = Field(default=2, ge=1)
 
 
+class MarkdownConfig(BaseConfig):
+    tolerance: float = Field(default=5, gt=0, le=20)
+    ignore_labels: list[str] | None = None
+    ignore_header: bool = True
+    ignore_footer: bool = True
+    is_merge: bool = True
+
+
 class ConvertConfig(BaseConfig):
     io: IOConfig
     pdf: PDFConfig = Field(default_factory=PDFConfig)
     parse: ParseConfig = Field(default_factory=ParseConfig)
+    md: MarkdownConfig = Field(default_factory=MarkdownConfig)
     llm: LLMConfig = Field(default_factory=LLMConfig)
 
 
@@ -104,6 +113,7 @@ def build_config(args: argparse.Namespace) -> ConvertConfig:
             img_suffix=pdf_config["img_suffix"],
         ),
         parse=config.get("parse", {}),
+        md=config.get("markdown", {}),
         llm=LLMConfig(
             model=llm_config["model"],
             temperature=llm_config["temperature"],

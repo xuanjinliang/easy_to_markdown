@@ -14,6 +14,13 @@ parse:
   font_pos_step: 10 # 字体摆放试错空间
   thickness: 2 # 字体厚度
 
+markdown:
+  tolerance: 5 # table 容错阀值
+  ignore_labels: [] # 添加要过滤的标签
+  ignore_header: True
+  ignore_footer: True
+  is_merge: True # 如果为true，过滤heard与footer
+
 llm:
   mode: api
   model: gpt-4.1

@@ -1,20 +1,34 @@
-from easy_to_markdown import llm_model
-from easy_to_markdown.llm_model import APIModelConfig
-from easy_to_markdown.pkg.common import ensure_dir
+import copy
 import os
+import shutil
 from pathlib import Path
 from uuid import uuid4
-import shutil
-import copy
+
 import numpy as np
 from PIL import Image
-from easy_to_markdown.pkg.enum_class import BlockType
-from easy_to_markdown.generate import (FileParsingResult, ParsingResult, MarkdownInfo, MarkdownFileResult,
-                                       ModelInfo, TableInfo, ImgMergeInfo)
-from easy_to_markdown.generate.set_block_content import SetBlockContent
-from easy_to_markdown.pkg.format_table import (
-    Table, TableCell, compare_header, build_row_mapping, merge_rows, merge_table)
 from pydantic import BaseModel
+
+from easy_to_markdown.generate import (
+    FileParsingResult,
+    ImgMergeInfo,
+    MarkdownFileResult,
+    MarkdownInfo,
+    ModelInfo,
+    ParsingResult,
+    TableInfo,
+)
+from easy_to_markdown.generate.set_block_content import SetBlockContent
+from easy_to_markdown.llm_model import APIModelConfig
+from easy_to_markdown.pkg.common import ensure_dir
+from easy_to_markdown.pkg.enum_class import BlockType
+from easy_to_markdown.pkg.format_table import (
+    Table,
+    TableCell,
+    build_row_mapping,
+    compare_header,
+    merge_rows,
+    merge_table,
+)
 
 
 class Description(BaseModel):
@@ -27,8 +41,11 @@ class MarkdownWriter:
         self.md_file = open(file_path, "w", encoding="utf-8")
 
     def write(self, markdown_info: MarkdownInfo):
-        content = markdown_info.block_image_content if (
-                markdown_info.block_image_content is not None) else markdown_info.block_content
+        content = (
+            markdown_info.block_image_content
+            if (markdown_info.block_image_content is not None)
+            else markdown_info.block_content
+        )
         self.md_file.write(content + "\n\n")
         self.md_file.flush()
 
@@ -52,14 +69,16 @@ class MarkdownWriter:
 
 
 class MarkdownJsonWriter:
-    def __init__(self,
-                 output_dir: str,
-                 tolerance: float = 5.0,
-                 ignore_labels: list[str] | None = None,
-                 ignore_header: bool = True,
-                 ignore_footer: bool = True,
-                 is_merge: bool = True,
-                 llm_conf: APIModelConfig | None = None):
+    def __init__(
+        self,
+        output_dir: str,
+        tolerance: float = 5.0,
+        ignore_labels: list[str] | None = None,
+        ignore_header: bool = True,
+        ignore_footer: bool = True,
+        is_merge: bool = True,
+        llm_conf: APIModelConfig | None = None,
+    ):
         self.output_dir = output_dir
         ensure_dir(output_dir)
 
@@ -73,13 +92,18 @@ class MarkdownJsonWriter:
         if ignore_header:
             ignore_labels += [BlockType.HEADER, BlockType.HEADER_IMAGE]
 
-        self.ignore_footer_label = [BlockType.FOOTER, BlockType.FOOTER_IMAGE,
-                                    BlockType.FOOTNOTE] if ignore_footer else []
+        self.ignore_footer_label = (
+            [BlockType.FOOTER, BlockType.FOOTER_IMAGE, BlockType.FOOTNOTE]
+            if ignore_footer
+            else []
+        )
 
         self.ignore_labels = list(dict.fromkeys(ignore_labels))
 
         self.is_merge = is_merge
-        self.llm_model = SetBlockContent(llm_conf=llm_conf) if llm_conf is not None else None
+        self.llm_model = (
+            SetBlockContent(llm_conf=llm_conf) if llm_conf is not None else None
+        )
 
     def set_content(self, block: ParsingResult) -> MarkdownInfo | None:
         if len(self.ignore_labels) > 0 and block.block_label in self.ignore_labels:
@@ -92,7 +116,7 @@ class MarkdownJsonWriter:
             block_label_type=block.block_label_type,
             level=block.level,
             block_content="",
-            block_image_content=None
+            block_image_content=None,
         )
 
         label_type = block.block_label_type
@@ -100,10 +124,14 @@ class MarkdownJsonWriter:
         match label_type:
             case "title":
                 if isinstance(block.block_content, ModelInfo):
-                    markdown_info.block_content = f"{'#' * block.level} {block.block_content.content}"
+                    markdown_info.block_content = (
+                        f"{'#' * block.level} {block.block_content.content}"
+                    )
             case "image":
                 if block.crop_path is not None and os.path.exists(block.crop_path):
-                    markdown_info.block_image_content = self.set_image_content(block.crop_path)
+                    markdown_info.block_image_content = self.set_image_content(
+                        block.crop_path
+                    )
             case "table":
                 if isinstance(block.table_info, TableInfo):
                     table_struct = self.set_table_content(block.table_info)
@@ -132,12 +160,18 @@ class MarkdownJsonWriter:
                     blocks = cell.columns_blocks.blocks
                     content = ""
                     cell_box = cell.bbox
-                    cell_crop_info = cell.crop_info.bbox
+                    cell_crop_info = (
+                        cell.crop_info.bbox
+                        if cell.crop_info is not None
+                        else [0, 0, 0, 0]
+                    )
 
                     if len(blocks) == 1 and blocks[0].block_label_type == "table":
                         cell_table_info = blocks[0].table_info
                         if cell_table_info is not None:
-                            row_cell_list = self.set_only_table_cell(table_info=cell_table_info)
+                            row_cell_list = self.set_only_table_cell(
+                                table_info=cell_table_info
+                            )
 
                             for j, rows_i in enumerate(row_cell_list):
                                 is_first_row = j == 0
@@ -146,16 +180,32 @@ class MarkdownJsonWriter:
                                 for i, cell in enumerate(rows_i):
                                     is_first = i == 0
                                     is_last = i == len(rows_i) - 1
-                                    bbox = cell.bbox
+                                    bbox: list[float] = (
+                                        cell.bbox
+                                        if cell.bbox is not None
+                                        else [0, 0, 0, 0]
+                                    )
 
                                     x_offset = cell_box[0] - cell_crop_info[0]
                                     y_offset = cell_box[1] + cell_crop_info[1]
 
-                                    bbox[0] = cell_box[0] if is_first else bbox[0] + x_offset
-                                    bbox[2] = cell_box[2] if is_last else bbox[2] + x_offset
+                                    bbox[0] = (
+                                        cell_box[0] if is_first else bbox[0] + x_offset
+                                    )
+                                    bbox[2] = (
+                                        cell_box[2] if is_last else bbox[2] + x_offset
+                                    )
 
-                                    bbox[1] = cell_box[1] if is_first_row else bbox[1] + y_offset
-                                    bbox[3] = cell_box[3] if is_last_row else bbox[3] + y_offset
+                                    bbox[1] = (
+                                        cell_box[1]
+                                        if is_first_row
+                                        else bbox[1] + y_offset
+                                    )
+                                    bbox[3] = (
+                                        cell_box[3]
+                                        if is_last_row
+                                        else bbox[3] + y_offset
+                                    )
 
                                     cell.bbox = bbox
 
@@ -181,10 +231,14 @@ class MarkdownJsonWriter:
                         content += markdown_info.block_content
                         is_html = markdown_info.is_html
 
-                    table_cell.append(TableCell(text=content, bbox=cell.bbox, is_html=is_html))
+                    table_cell.append(
+                        TableCell(text=content, bbox=cell.bbox, is_html=is_html)
+                    )
                     continue
 
-                content = cell.block_content.content if cell.block_content is not None else ""
+                content = (
+                    cell.block_content.content if cell.block_content is not None else ""
+                )
                 table_cell.append(TableCell(text=content, bbox=cell.bbox))
 
             if len(table_cell) > 0:
@@ -197,7 +251,7 @@ class MarkdownJsonWriter:
             if len(rows_list) > 0:
                 last_row = rows_list[-1]
                 for cell in last_row:
-                    bbox = cell.bbox
+                    bbox = cell.bbox if cell.bbox is not None else [0, 0, 0, 0]
                     if bbox is not None and bbox[3] < rows_bbox[3]:
                         bbox[3] = rows_bbox[3]
 
@@ -217,10 +271,7 @@ class MarkdownJsonWriter:
 
         rows_list = self.set_only_table_cell(table_info)
         for table_cell in rows_list:
-            filtered_list = [
-                item for item in table_cell
-                if item.is_original_rowspan
-            ]
+            filtered_list = [item for item in table_cell if item.is_original_rowspan]
             table.add_row(cells=filtered_list)
 
         table.calculate_spans(tolerance=self.tolerance)
@@ -242,21 +293,28 @@ class MarkdownJsonWriter:
     def generate_blocks(self, blocks: list[ParsingResult]) -> list[MarkdownInfo]:
         blocks_info_list: list[MarkdownInfo] = []
         for block in blocks:
-            if len(self.ignore_footer_label) > 0 and block.block_label in self.ignore_footer_label:
+            if (
+                len(self.ignore_footer_label) > 0
+                and block.block_label in self.ignore_footer_label
+            ):
                 break
 
             if block.remove:
                 continue
 
             md_info = self.set_content(block)
-            if md_info is None or (len(md_info.block_content) == 0 and md_info.block_image_content is None):
+            if md_info is None or (
+                len(md_info.block_content) == 0 and md_info.block_image_content is None
+            ):
                 continue
 
             blocks_info_list.append(md_info)
 
         return blocks_info_list
 
-    async def marge_paper(self, markdown_file_result: MarkdownFileResult) -> MarkdownFileResult:
+    async def marge_paper(
+        self, markdown_file_result: MarkdownFileResult
+    ) -> MarkdownFileResult:
         if self.llm_model is None:
             return markdown_file_result
 
@@ -271,8 +329,11 @@ class MarkdownJsonWriter:
             image1, image2 = item
 
             message = self.llm_model.set_diff_prompt_image_message(
-                prompt_image_list=[("Image 1", [image1.merge_image_path]), ("Image 2", [image2.merge_image_path])],
-                system_info_type=2
+                prompt_image_list=[
+                    ("Image 1", [image1.merge_image_path]),
+                    ("Image 2", [image2.merge_image_path]),
+                ],
+                system_info_type=2,
             )
             massages.append(message)
 
@@ -371,7 +432,9 @@ class MarkdownJsonWriter:
 
         return markdown_file_result
 
-    def generate_merge_image(self, markdown_file_result: MarkdownFileResult) -> MarkdownFileResult:
+    def generate_merge_image(
+        self, markdown_file_result: MarkdownFileResult
+    ) -> MarkdownFileResult:
         img_info = markdown_file_result.img_info
         if len(img_info) <= 1:
             return markdown_file_result
@@ -397,7 +460,9 @@ class MarkdownJsonWriter:
 
         return markdown_file_result
 
-    async def run(self, file_parsing_data: list[FileParsingResult]) -> MarkdownFileResult:
+    async def run(
+        self, file_parsing_data: list[FileParsingResult]
+    ) -> MarkdownFileResult:
         img_info: list[ImgMergeInfo] = []
         children = []
         for i, file_parsing_result in enumerate(file_parsing_data):
@@ -415,9 +480,11 @@ class MarkdownJsonWriter:
             children.append(self.generate_blocks(file_parsing_result.blocks))
 
         markdown_file_result = MarkdownFileResult(
-            ignore_block_label=list(dict.fromkeys(self.ignore_labels + self.ignore_footer_label)),
+            ignore_block_label=list(
+                dict.fromkeys(self.ignore_labels + self.ignore_footer_label)
+            ),
             img_info=img_info,
-            children=children
+            children=children,
         )
 
         if self.is_merge:
@@ -450,8 +517,12 @@ def recover_truncated_content(markdown_file_result: MarkdownFileResult):
 
         while True:
             if first_page_last_item.merged_position is not None:
-                first_page_index, first_page_last_item_index = first_page_last_item.merged_position
-                first_page_last_item = children[first_page_index][first_page_last_item_index]
+                first_page_index, first_page_last_item_index = (
+                    first_page_last_item.merged_position
+                )
+                first_page_last_item = children[first_page_index][
+                    first_page_last_item_index
+                ]
             else:
                 break
 
@@ -463,18 +534,28 @@ def recover_truncated_content(markdown_file_result: MarkdownFileResult):
         #     else:
         #         break
 
-        if first_page_last_item.block_label_type != last_page_first_item.block_label_type:
+        if (
+            first_page_last_item.block_label_type
+            != last_page_first_item.block_label_type
+        ):
             continue
 
         match first_page_last_item.block_label_type:
             case "image":
-                if (first_page_last_item.block_image_content is None or
-                        last_page_first_item.block_image_content is None):
+                if (
+                    first_page_last_item.block_image_content is None
+                    or last_page_first_item.block_image_content is None
+                ):
                     continue
 
-                first_page_last_item.block_image_content += last_page_first_item.block_image_content
+                first_page_last_item.block_image_content += (
+                    last_page_first_item.block_image_content
+                )
             case "table":
-                if first_page_last_item.table_info is None or last_page_first_item.table_info is None:
+                if (
+                    first_page_last_item.table_info is None
+                    or last_page_first_item.table_info is None
+                ):
                     continue
 
                 a_table = first_page_last_item.table_info
@@ -482,7 +563,9 @@ def recover_truncated_content(markdown_file_result: MarkdownFileResult):
 
                 compare_header_result = compare_header(a_table, b_table)
                 if compare_header_result is not None:
-                    merge_rows_result = merge_rows(b_table.rows, compare_header_result, True)
+                    merge_rows_result = merge_rows(
+                        b_table.rows, compare_header_result, True
+                    )
                     b_table.rows = merge_rows_result
                 else:
                     first_row = a_table.rows[0]
@@ -498,9 +581,14 @@ def recover_truncated_content(markdown_file_result: MarkdownFileResult):
                 first_page_last_item.table_info = result_table
                 first_page_last_item.block_content = result_table.to_html()
             case _:
-                if (len(first_page_last_item.block_content) == 0 or
-                        len(last_page_first_item.block_content) == 0):
+                if (
+                    len(first_page_last_item.block_content) == 0
+                    or len(last_page_first_item.block_content) == 0
+                ):
                     continue
                 first_page_last_item.block_content += last_page_first_item.block_content
 
-        last_page_first_item.merged_position = (first_page_index, first_page_last_item_index)
+        last_page_first_item.merged_position = (
+            first_page_index,
+            first_page_last_item_index,
+        )

@@ -1,5 +1,8 @@
+import os
+
 from easy_to_markdown import pkg
 from easy_to_markdown.generate.layout_parsing import LayoutParsing, ParsingInfo
+from easy_to_markdown.generate.to_md import MarkdownJsonWriter, MarkdownWriter
 from easy_to_markdown.llm_model import APIModelConfig
 from easy_to_markdown.pkg.load_config import build_config
 from easy_to_markdown.pkg.pdf_to_image import PdfInfo, PdfToImage
@@ -54,3 +57,19 @@ async def cli_run_command(args):
     results = await layout.run(
         image_list=image_info.img_info, output_dir=image_info.output_dir
     )
+
+    md_json_writer = MarkdownJsonWriter(
+        output_dir=str(pkg.MDDir),
+        tolerance=config.md.tolerance,
+        ignore_labels=config.md.ignore_labels,
+        ignore_header=config.md.ignore_header,
+        ignore_footer=config.md.ignore_footer,
+        is_merge=config.md.is_merge,
+        llm_conf=api_model_config,
+    )
+
+    md_json_info = await md_json_writer.run(results)
+
+    with MarkdownWriter(file_path=os.path.join(pkg.MDDir, "md_result.md")) as md_writer:
+        for file_result in md_json_info.children:
+            md_writer.write_list(file_result)
