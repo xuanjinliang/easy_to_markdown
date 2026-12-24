@@ -1,18 +1,22 @@
 import os
-from easy_to_markdown import pkg
-import numpy as np
-from easy_to_markdown.pkg.common import ensure_dir
-from paddleocr import PaddleOCR, PaddleOCRVL
 from typing import Literal
-from easy_to_markdown.mode_interface.ocr import OCRContent, OcrInterface
+
+import numpy as np
+from paddleocr import PaddleOCR, PaddleOCRVL
 from paddlex.inference.pipelines.ocr.result import OCRResult
 from paddlex.inference.pipelines.paddleocr_vl.result import PaddleOCRVLResult
 
+from easy_to_markdown import pkg
+from easy_to_markdown.mode_interface.ocr import OCRContent, OcrInterface
+from easy_to_markdown.pkg.common import ensure_dir
+
 
 class PPOcr(OcrInterface):
-    def __init__(self,
-                 device: Literal["cpu", "cuda:0"] = "cpu",
-                 text_thresh: float = 0.6):
+    def __init__(
+        self,
+        device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu",
+        text_thresh: float = 0.6,
+    ):
         model_path = os.path.join(pkg.ModelDir, "paddle")
         ensure_dir(model_path)
 
@@ -25,7 +29,9 @@ class PPOcr(OcrInterface):
             use_doc_orientation_classify=False,
             use_doc_unwarping=False,
             use_textline_orientation=True,
-            textline_orientation_model_dir=os.path.join(model_path, "PP-LCNet_x1_0_textline_ori"),
+            textline_orientation_model_dir=os.path.join(
+                model_path, "PP-LCNet_x1_0_textline_ori"
+            ),
             text_detection_model_dir=os.path.join(model_path, "PP-OCRv6_medium_det"),
             text_recognition_model_dir=os.path.join(model_path, "PP-OCRv6_medium_rec"),
             device=device,
@@ -33,7 +39,7 @@ class PPOcr(OcrInterface):
             textline_orientation_batch_size=1,
             text_recognition_batch_size=1,
             text_rec_score_thresh=text_thresh,
-            return_word_box=True
+            return_word_box=True,
         )
 
     @staticmethod
@@ -68,17 +74,13 @@ class PPOcr(OcrInterface):
 
         results = self.model.predict(image_list)
 
-        parsing_info_list = [
-            self.process_item(result=result)
-            for result in results
-        ]
+        parsing_info_list = [self.process_item(result=result) for result in results]
 
         return parsing_info_list
 
 
 class PPOcrVl(OcrInterface):
-    def __init__(self,
-                 device: Literal["cpu", "cuda:0"] = "cpu"):
+    def __init__(self, device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu"):
         model_path = os.path.join(pkg.ModelDir, "paddle")
         ensure_dir(model_path)
 
@@ -95,7 +97,7 @@ class PPOcrVl(OcrInterface):
             use_doc_unwarping=False,
             merge_layout_blocks=False,
             device=device,
-            enable_hpi=enable_hpi
+            enable_hpi=enable_hpi,
         )
 
     @staticmethod
@@ -122,9 +124,6 @@ class PPOcrVl(OcrInterface):
 
         results = self.pipeline.predict(image_list)
 
-        parsing_info_list = [
-            self.process_item(result=result)
-            for result in results
-        ]
+        parsing_info_list = [self.process_item(result=result) for result in results]
 
         return parsing_info_list
