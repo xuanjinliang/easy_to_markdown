@@ -1,6 +1,5 @@
 import logging
 import os
-from logging import NullHandler
 from pathlib import Path
 
 from huggingface_hub import snapshot_download
@@ -8,7 +7,6 @@ from huggingface_hub import snapshot_download
 from easy_to_markdown import pkg
 
 logger = logging.getLogger(__name__)
-logger.addHandler(NullHandler())
 
 
 def download_model(repo_id: str, filename: str):
