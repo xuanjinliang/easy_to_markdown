@@ -1,30 +1,32 @@
-from typing import Literal, Any
-import os
 import asyncio
+import os
 from pathlib import Path
-from easy_to_markdown.mode_interface.table import TableClassificationInterface, TablePosition
-from paddlex.inference.models.image_classification.result import TopkResult
-import easy_to_markdown.pkg as pkg
+from typing import Literal
+
 from paddleocr import TableClassification
-from easy_to_markdown.pkg.common import chunk_list
+from paddlex.inference.models.image_classification.result import TopkResult
+
+from easy_to_markdown import pkg
 from easy_to_markdown.llm_model import APIModelConfig
 from easy_to_markdown.llm_model.service_api import LLMServiceApi
+from easy_to_markdown.mode_interface.table import TableClassificationInterface
+from easy_to_markdown.pkg.common import chunk_list
 
 
 class PPTableClassification(TableClassificationInterface):
     def __init__(self, device: Literal["cpu", "gpu:0"] = "cpu"):
-        model_path = os.path.join(pkg.ModelDir, "paddle", "PP-LCNet_x1_0_table_cls")
+        model_path = os.path.join(pkg.ModelDir, "paddle", pkg.PPLCNetTableCls)
 
         self.model = TableClassification(
-            model_name="PP-LCNet_x1_0_table_cls",
+            model_name=pkg.PPLCNetTableCls,
             model_dir=model_path,
             device=device,
         )
 
     @staticmethod
     def process_item(result: TopkResult) -> str | None:
-        label_list = result.get('label_names', [])
-        score_list = result.get('scores', 0)
+        label_list = result.get("label_names", [])
+        score_list = result.get("scores", 0)
 
         max_score = 0
         label = None
@@ -36,10 +38,7 @@ class PPTableClassification(TableClassificationInterface):
         return label
 
     async def handle_item(self, image_list: list[str]) -> list[TopkResult]:
-        return self.model.predict(
-            input=image_list,
-            batch_size=1
-        )
+        return self.model.predict(input=image_list, batch_size=1)
 
     async def predict(self, image_list: list[str]) -> list[str | None]:
         tasks = []
@@ -71,16 +70,20 @@ class LLMTableClassification(TableClassificationInterface):
 
         input_prompt = []
         for image in image_list:
-            prompt = self.llm_model.preprocess_image(prompt=self.system_info, images=[image])
+            prompt = self.llm_model.preprocess_image(
+                prompt=self.system_info, images=[image]
+            )
             input_prompt.append(prompt)
 
         llm_results = await self.llm_model.request_vllm(messages=input_prompt)
 
         list_results = []
-        targets = ['wired_table', 'wireless_table']
+        targets = ["wired_table", "wireless_table"]
         for item in llm_results:
             if item.success and isinstance(item.result.content, str):
-                list_results.append(next((x for x in targets if x in item.result.content), None))
+                list_results.append(
+                    next((x for x in targets if x in item.result.content), None)
+                )
             else:
                 list_results.append(None)
 

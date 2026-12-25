@@ -30,10 +30,10 @@ class PPOcr(OcrInterface):
             use_doc_unwarping=False,
             use_textline_orientation=True,
             textline_orientation_model_dir=os.path.join(
-                model_path, "PP-LCNet_x1_0_textline_ori"
+                model_path, pkg.PPLCNetTextlineOri
             ),
-            text_detection_model_dir=os.path.join(model_path, "PP-OCRv6_medium_det"),
-            text_recognition_model_dir=os.path.join(model_path, "PP-OCRv6_medium_rec"),
+            text_detection_model_dir=os.path.join(model_path, pkg.PPOCRv6MediumDet),
+            text_recognition_model_dir=os.path.join(model_path, pkg.PPOCRv6MediumRec),
             device=device,
             enable_hpi=enable_hpi,
             textline_orientation_batch_size=1,
@@ -90,8 +90,8 @@ class PPOcrVl(OcrInterface):
             enable_hpi = True
 
         self.pipeline = PaddleOCRVL(
-            vl_rec_model_name="PaddleOCR-VL-1.6-0.9B",
-            vl_rec_model_dir=os.path.join(model_path, "PaddleOCR-VL-1.6"),
+            vl_rec_model_name=pkg.PPPaddleOCRName,
+            vl_rec_model_dir=os.path.join(model_path, pkg.PPPaddleOCRDir),
             use_layout_detection=False,
             use_doc_orientation_classify=False,
             use_doc_unwarping=False,

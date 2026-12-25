@@ -1,24 +1,38 @@
-from paddleocr import TableCellsDetection
-from typing import Literal, Any
 import os
-from easy_to_markdown import pkg
-from easy_to_markdown.pkg.common import ensure_dir, chunk_list, get_area, calc_overlap_ratio
-from easy_to_markdown.generate import FileParsingResult
-from easy_to_markdown.mode_interface.table import TablePosition
+from typing import Any, Literal
+
+from paddleocr import TableCellsDetection
 from paddlex.inference.models.object_detection.result import DetResult
-from easy_to_markdown.pkg.coordinate_overlap import get_overlap_result_np
-from easy_to_markdown.mode_interface.table.table_classification import PPTableClassification, LLMTableClassification
+
+from easy_to_markdown import pkg
+from easy_to_markdown.generate import FileParsingResult
 from easy_to_markdown.llm_model import APIModelConfig
+from easy_to_markdown.mode_interface.table import TablePosition
+from easy_to_markdown.mode_interface.table.table_classification import (
+    LLMTableClassification,
+    PPTableClassification,
+)
+from easy_to_markdown.pkg.common import (
+    calc_overlap_ratio,
+    chunk_list,
+    ensure_dir,
+    get_area,
+)
+from easy_to_markdown.pkg.coordinate_overlap import get_overlap_result_np
 
 
 class TableStructureRecognition:
-    def __init__(self,
-                 device: Literal["cpu", "gpu:0"] = "cpu",
-                 conf=0.3,
-                 llm_conf: APIModelConfig | None = None):
-        model_path = os.path.join(pkg.ModelDir, "paddle", "PP-LCNet_x1_0_table_cls")
-        model_path_wireless = os.path.join(pkg.ModelDir, "paddle", "RT-DETR-L_wireless_table_cell_det")
-        model_path_wired = os.path.join(pkg.ModelDir, "paddle", "RT-DETR-L_wired_table_cell_det")
+    def __init__(
+        self,
+        device: Literal["cpu", "gpu:0"] = "cpu",
+        conf=0.3,
+        llm_conf: APIModelConfig | None = None,
+    ):
+        model_path = os.path.join(pkg.ModelDir, "paddle", pkg.PPLCNetTableCls)
+        model_path_wireless = os.path.join(
+            pkg.ModelDir, "paddle", pkg.RTDETRLWirelessTable
+        )
+        model_path_wired = os.path.join(pkg.ModelDir, "paddle", pkg.RTDETRLWiredTable)
 
         ensure_dir([model_path, model_path_wireless, model_path_wired])
 
@@ -32,13 +46,15 @@ class TableStructureRecognition:
         self.conf = conf
 
     @staticmethod
-    def wired_process_item(results: list[DetResult], img_path_list: list[str]) -> list[list[dict[str, Any]]]:
+    def wired_process_item(
+        results: list[DetResult], img_path_list: list[str]
+    ) -> list[list[dict[str, Any]]]:
         if not results or not img_path_list:
             return []
 
         table_info_list: list[list[dict[str, Any]]] = []
         for result in results:
-            boxes = [] if result is None else result.get('boxes', [])
+            boxes = [] if result is None else result.get("boxes", [])
             table_info_list.append(boxes)
 
         return table_info_list
@@ -48,19 +64,16 @@ class TableStructureRecognition:
             return []
 
         model_wireless = TableCellsDetection(
-            model_name="RT-DETR-L_wireless_table_cell_det",
+            model_name=pkg.RTDETRLWirelessTable,
             model_dir=self.model_path_wireless,
             device=self.device,
             threshold=self.conf,
-            layout_nms=True
+            layout_nms=True,
         )
 
         results: list[DetResult] = []
         for img_l in chunk_list(img_list):
-            pred = model_wireless.predict(
-                input=img_l,
-                batch_size=1
-            )
+            pred = model_wireless.predict(input=img_l, batch_size=1)
             results += pred
 
         return self.wired_process_item(results=results, img_path_list=img_list)
@@ -70,24 +83,23 @@ class TableStructureRecognition:
             return []
 
         model_wired = TableCellsDetection(
-            model_name="RT-DETR-L_wired_table_cell_det",
+            model_name=pkg.RTDETRLWiredTable,
             model_dir=self.model_path_wired,
             device=self.device,
             threshold=self.conf,
-            layout_nms=True
+            layout_nms=True,
         )
 
         results: list[DetResult] = []
         for img_l in chunk_list(img_list):
-            pred = model_wired.predict(
-                input=img_l,
-                batch_size=1
-            )
+            pred = model_wired.predict(input=img_l, batch_size=1)
             results += pred
 
         return self.wired_process_item(results=results, img_path_list=img_list)
 
-    async def format(self, file_parsing_result: list[FileParsingResult]) -> list[TablePosition]:
+    async def format(
+        self, file_parsing_result: list[FileParsingResult]
+    ) -> list[TablePosition]:
         if len(file_parsing_result) == 0:
             return []
 
@@ -97,10 +109,7 @@ class TableStructureRecognition:
         for i, file_parsing in enumerate(file_parsing_result):
             for j, block in enumerate(file_parsing.blocks):
                 if block.block_label == "table":
-                    set_info = TablePosition(
-                        img_index=i,
-                        blocks_index=j
-                    )
+                    set_info = TablePosition(img_index=i, blocks_index=j)
                     if block.crop_path is None:
                         continue
                     set_info.crop_path = block.crop_path
@@ -131,14 +140,18 @@ class TableStructureRecognition:
                 continue
 
         table_position_list = wireless_list + wired_list
-        row_and_col_info_list = self.wireless_format(wireless_img_list) + self.wired_format(wired_img_list)
+        row_and_col_info_list = self.wireless_format(
+            wireless_img_list
+        ) + self.wired_format(wired_img_list)
 
         for i, item in enumerate(table_position_list):
             item.table_content = self.remove_repeat_blocks(row_and_col_info_list[i])
 
         return table_position_list
 
-    def remove_repeat_blocks(self, table_content: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def remove_repeat_blocks(
+        self, table_content: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
         if len(table_content) <= 0:
             return []
 
@@ -149,7 +162,9 @@ class TableStructureRecognition:
                 continue
 
             self.filter_overlap_by_area(
-                [table_content[item.index]] + [table_content[index] for index in item.overlap])
+                [table_content[item.index]]
+                + [table_content[index] for index in item.overlap]
+            )
 
         return [item for item in table_content if not item.get("remove", False)]
 
@@ -164,15 +179,13 @@ class TableStructureRecognition:
         bbox2 = block2.get("coordinate", [0, 0, 0, 0])
         return calc_overlap_ratio(bbox1, bbox2)
 
-    def filter_overlap_by_area(self, table_content: list[dict[str, Any]], threshold: float = 0.8):
+    def filter_overlap_by_area(
+        self, table_content: list[dict[str, Any]], threshold: float = 0.8
+    ):
         if len(table_content) < 2:
             return
 
-        blocks = [
-            block
-            for block in table_content
-            if not block.get("remove", False)
-        ]
+        blocks = [block for block in table_content if not block.get("remove", False)]
 
         blocks.sort(
             key=lambda block: self._get_area(block),

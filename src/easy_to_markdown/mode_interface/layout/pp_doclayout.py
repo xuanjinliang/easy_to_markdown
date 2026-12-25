@@ -17,7 +17,7 @@ class PPDocLayout(LayoutModel):
         # layout_merge_bboxes_mode: Literal["large", "small", "union"] | dict = "large",
         layout_nms: bool = True,
     ):
-        model_path = os.path.join(pkg.ModelDir, "paddle", "PP-DocLayoutV4")
+        model_path = os.path.join(pkg.ModelDir, "paddle", pkg.PPDocLayout)
         ensure_dir(model_path)
 
         enable_hpi = False
@@ -26,7 +26,7 @@ class PPDocLayout(LayoutModel):
             enable_hpi = True
 
         self.model = LayoutDetection(
-            model_name="PP-DocLayoutV4",
+            model_name=pkg.PPDocLayout,
             model_dir=model_path,
             device=device,
             # layout_merge_bboxes_mode=layout_merge_bboxes_mode,

@@ -47,10 +47,11 @@ class OpenAPIWorker:
         max_output_tokens = config.max_output_tokens
         temperature = config.temperature
 
+        if config.model is None:
+            raise RuntimeError("LLM model name is None")
+
         llm_config = LLMConfig(
-            model_id="Qwen3-VL-4B-Instruct-8bit"
-            if config.model is None
-            else config.model,
+            model_id=config.model,
             temperature=temperature,
             max_tokens=max_output_tokens,
             reasoning_effort=config.reasoning_effort,

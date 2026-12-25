@@ -42,6 +42,13 @@ def _get_parser():
         dest="subcommand", metavar="COMMAND", help="Available commands"
     )
 
+    download_parser = subparsers.add_parser(
+        "download",
+        help="download model files",
+    )
+
+    
+
     convert_parser = subparsers.add_parser(
         "convert",
         help="Convert files",

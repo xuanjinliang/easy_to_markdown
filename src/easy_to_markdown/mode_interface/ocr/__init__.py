@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
-from typing import Generic, TypeVar
+from typing import Any, Generic, TypeVar
+
 from pydantic import BaseModel, Field
-from typing import Any
 
 T = TypeVar("T")
 
