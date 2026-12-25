@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from logging import NullHandler
 
 from easy_to_markdown import pkg
 from easy_to_markdown.generate.layout_parsing import LayoutParsing, ParsingInfo
@@ -10,6 +11,7 @@ from easy_to_markdown.pkg.load_config import build_config
 from easy_to_markdown.pkg.pdf_to_image import PdfInfo, PdfToImage
 
 logger = logging.getLogger(__name__)
+logger.addHandler(NullHandler())
 
 
 async def cli_run_command(args):
