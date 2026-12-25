@@ -1,20 +1,20 @@
 import asyncio
 import base64
+import logging
+from logging import NullHandler
 from pathlib import Path
-from easy_to_markdown.llm_model import APIModelConfig, TextFormat
-from easy_to_markdown.llm_model.interface import LocalModelInterface
+from typing import Any
+
 from openai import AsyncOpenAI
 from openai.lib._pydantic import to_strict_json_schema
 from pydantic import BaseModel
-from typing import Any, Optional
-from easy_to_markdown.llm_model import ModelInfo
-from easy_to_markdown.pkg.merge import deep_merge
-from easy_to_markdown.pkg.result import Result
+
+from easy_to_markdown.llm_model import APIModelConfig, ModelInfo, TextFormat
+from easy_to_markdown.llm_model.interface import LocalModelInterface
 from easy_to_markdown.pkg.files_handle import get_file
 from easy_to_markdown.pkg.image_handle import get_image_extension
-
-import logging
-from logging import NullHandler
+from easy_to_markdown.pkg.merge import deep_merge
+from easy_to_markdown.pkg.result import Result
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
@@ -25,7 +25,7 @@ class LLMConfig(BaseModel):
     temperature: float
     max_tokens: int
     stream: bool
-    reasoning_effort: Optional[str]
+    reasoning_effort: str | None
     parallel_tool_calls: bool
     extra_body: dict[str, Any]
     response_format: dict[str, Any] | None = None
@@ -36,7 +36,7 @@ class OpenAPIWorker:
         self.client = AsyncOpenAI(
             api_key=config.api_key,
             base_url=config.base_url,
-            max_retries=config.max_retry
+            max_retries=config.max_retry,
         )
 
         self.default_config = config
@@ -48,13 +48,15 @@ class OpenAPIWorker:
         temperature = config.temperature
 
         llm_config = LLMConfig(
-            model_id="Qwen3-VL-4B-Instruct-8bit" if config.model is None else config.model,
+            model_id="Qwen3-VL-4B-Instruct-8bit"
+            if config.model is None
+            else config.model,
             temperature=temperature,
             max_tokens=max_output_tokens,
             reasoning_effort=config.reasoning_effort,
             stream=config.model_client_stream,
             parallel_tool_calls=config.parallel_tool_calls,
-            extra_body={}
+            extra_body={},
         )
 
         if config.thinking_budget > 0:
@@ -66,15 +68,17 @@ class OpenAPIWorker:
 
         if isinstance(config.text_format, TextFormat):
             llm_config.response_format = config.text_format.model_dump()
-        elif isinstance(config.text_format, type) and issubclass(config.text_format, BaseModel):
+        elif isinstance(config.text_format, type) and issubclass(
+            config.text_format, BaseModel
+        ):
             openai_schema = to_strict_json_schema(config.text_format)
             llm_config.response_format = {
                 "type": "json_schema",
                 "json_schema": {
                     "name": "user_profile_schema",
                     "strict": True,
-                    "schema": openai_schema
-                }
+                    "schema": openai_schema,
+                },
             }
         else:
             raise TypeError("text_format must be TextFormat, BaseModel subclass]")
@@ -84,16 +88,17 @@ class OpenAPIWorker:
     def update_llm_config(self, config: APIModelConfig) -> LLMConfig:
         merged = APIModelConfig.model_validate(
             deep_merge(
-                self.default_config.model_dump(),
-                config.model_dump(exclude_unset=True)
+                self.default_config.model_dump(), config.model_dump(exclude_unset=True)
             )
         )
         return self.set_llm_config(config=merged)
 
-    async def inference(self,
-                        messages: list[dict[str, Any]],
-                        config: APIModelConfig | None = None,
-                        retry: int = 1) -> Result:
+    async def inference(
+        self,
+        messages: list[dict[str, Any]],
+        config: APIModelConfig | None = None,
+        retry: int = 1,
+    ) -> Result:
 
         llm_config = self.llm_config
         if config is not None:
@@ -115,7 +120,7 @@ class OpenAPIWorker:
                 "reasoning_effort": llm_config.reasoning_effort,
                 "parallel_tool_calls": llm_config.parallel_tool_calls,
                 "extra_body": llm_config.extra_body,
-                "response_format": llm_config.response_format
+                "response_format": llm_config.response_format,
             }
 
             if llm_config.stream:
@@ -135,8 +140,10 @@ class OpenAPIWorker:
                         if delta.content:
                             answer_content += delta.content
 
-                        if delta.model_extra and delta.model_extra.get("reasoning_content"):
-                            reasoning_content += delta.model_extra['reasoning_content']
+                        if delta.model_extra and delta.model_extra.get(
+                            "reasoning_content"
+                        ):
+                            reasoning_content += delta.model_extra["reasoning_content"]
 
                     if chunk.usage:
                         input_tokens = chunk.usage.prompt_tokens
@@ -173,7 +180,9 @@ class LLMServiceApi(LocalModelInterface):
         self.infer_semaphore = asyncio.Semaphore(config.workers)
         self.max_retry = config.max_retry
 
-    def preprocess_image(self, prompt: str | None = None, images: list[str] | None = None) -> list[dict[str, Any]]:
+    def preprocess_image(
+        self, prompt: str | None = None, images: list[str] | None = None
+    ) -> list[dict[str, Any]]:
         content = []
 
         if images is not None and len(images) > 0:
@@ -187,7 +196,7 @@ class LLMServiceApi(LocalModelInterface):
                         "type": "image_url",
                         "image_url": {
                             "url": f"data:image/{image_type};base64,{image_base64}",
-                        }
+                        },
                     }
                 )
 
@@ -197,29 +206,30 @@ class LLMServiceApi(LocalModelInterface):
         return self.generate_message(content=content)
 
     @staticmethod
-    def generate_message(content: list[dict[str, Any]] | str, role: str = "user") -> list[dict[str, Any]]:
-        return [
-            {
-                "role": role,
-                "content": content
-            }
-        ]
+    def generate_message(
+        content: list[dict[str, Any]] | str, role: str = "user"
+    ) -> list[dict[str, Any]]:
+        return [{"role": role, "content": content}]
 
-    async def handle_item(self, message: list[dict[str, Any]], schema: type[BaseModel] | None) -> Result:
+    async def handle_item(
+        self, message: list[dict[str, Any]], schema: type[BaseModel] | None
+    ) -> Result:
         config = None
         if schema is not None:
-            config = APIModelConfig(
-                text_format=schema
-            )
+            config = APIModelConfig(text_format=schema)
 
         async with self.infer_semaphore:
             exec_num = 1
             while exec_num <= self.max_retry:
                 try:
-                    results = await self.client.inference(message, config=config, retry=exec_num)
-                    if (results.success and
-                            isinstance(results.result, ModelInfo) and
-                            len(results.result.content) > 0):
+                    results = await self.client.inference(
+                        message, config=config, retry=exec_num
+                    )
+                    if (
+                        results.success
+                        and isinstance(results.result, ModelInfo)
+                        and len(results.result.content) > 0
+                    ):
                         # if results.result.content == "<empty/>":
                         #     logger.info(f"results.result.content.len-->{len(results.result.content)}")
                         #     logger.info(f"results.result.content-->{results.result.content}")
@@ -232,9 +242,11 @@ class LLMServiceApi(LocalModelInterface):
 
             return results
 
-    async def request_vllm(self,
-                           messages: list[list[dict[str, Any]]],
-                           schema: type[BaseModel] | None = None) -> list[Result]:
+    async def request_vllm(
+        self,
+        messages: list[list[dict[str, Any]]],
+        schema: type[BaseModel] | None = None,
+    ) -> list[Result]:
         if not messages:
             return []
 
