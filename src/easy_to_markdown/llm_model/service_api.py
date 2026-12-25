@@ -161,7 +161,8 @@ class OpenAPIWorker:
                     input_tokens = response.usage.prompt_tokens
                     output_tokens = response.usage.completion_tokens
 
-            logger.info(f"reasoning_content:{reasoning_content}")
+            if reasoning_content:
+                logger.info(f"reasoning_content:{reasoning_content}")
 
             result.content = answer_content.strip()
             result.input_tokens = input_tokens
