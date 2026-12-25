@@ -16,7 +16,7 @@ class PPOcrTextDetection:
         thresh: float = 0.3,
         box_thresh: float = 0.5,
     ):
-        model_path = os.path.join(pkg.ModelDir, "paddle")
+        model_path = os.path.join(pkg.ModelDir, pkg.Paddle)
         ensure_dir(model_path)
 
         enable_hpi = None

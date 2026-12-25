@@ -28,11 +28,11 @@ class TableStructureRecognition:
         conf=0.3,
         llm_conf: APIModelConfig | None = None,
     ):
-        model_path = os.path.join(pkg.ModelDir, "paddle", pkg.PPLCNetTableCls)
+        model_path = os.path.join(pkg.ModelDir, pkg.Paddle, pkg.PPLCNetTableCls)
         model_path_wireless = os.path.join(
-            pkg.ModelDir, "paddle", pkg.RTDETRLWirelessTable
+            pkg.ModelDir, pkg.Paddle, pkg.RTDETRLWirelessTable
         )
-        model_path_wired = os.path.join(pkg.ModelDir, "paddle", pkg.RTDETRLWiredTable)
+        model_path_wired = os.path.join(pkg.ModelDir, pkg.Paddle, pkg.RTDETRLWiredTable)
 
         ensure_dir([model_path, model_path_wireless, model_path_wired])
 

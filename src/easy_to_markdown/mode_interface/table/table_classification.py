@@ -15,7 +15,7 @@ from easy_to_markdown.pkg.common import chunk_list
 
 class PPTableClassification(TableClassificationInterface):
     def __init__(self, device: Literal["cpu", "gpu:0"] = "cpu"):
-        model_path = os.path.join(pkg.ModelDir, "paddle", pkg.PPLCNetTableCls)
+        model_path = os.path.join(pkg.ModelDir, pkg.Paddle, pkg.PPLCNetTableCls)
 
         self.model = TableClassification(
             model_name=pkg.PPLCNetTableCls,

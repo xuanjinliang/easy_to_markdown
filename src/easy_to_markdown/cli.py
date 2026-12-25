@@ -5,6 +5,7 @@ import sys
 import warnings
 
 from easy_to_markdown import __version__
+from easy_to_markdown.generate.download_model import get_all_model
 from easy_to_markdown.generate.run import cli_run_command
 from easy_to_markdown.util.deprecation import (
     CLIDeprecationWarning,
@@ -47,7 +48,7 @@ def _get_parser():
         help="download model files",
     )
 
-    
+    download_parser.set_defaults(executor=get_all_model)
 
     convert_parser = subparsers.add_parser(
         "convert",

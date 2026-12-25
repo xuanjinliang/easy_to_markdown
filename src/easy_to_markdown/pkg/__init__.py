@@ -17,6 +17,8 @@ PageName = "page_"
 
 PDF_IMAGE = "pdf_image"
 
+
+Paddle = "paddle"
 PPDocLayout = "PP-DocLayoutV4"
 PPPaddleOCRName = "PaddleOCR-VL-1.8-0.9B"
 PPPaddleOCRDir = "PaddleOCR-VL-1.8"

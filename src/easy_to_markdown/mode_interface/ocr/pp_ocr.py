@@ -17,7 +17,7 @@ class PPOcr(OcrInterface):
         device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu",
         text_thresh: float = 0.6,
     ):
-        model_path = os.path.join(pkg.ModelDir, "paddle")
+        model_path = os.path.join(pkg.ModelDir, pkg.Paddle)
         ensure_dir(model_path)
 
         enable_hpi = None
@@ -81,7 +81,7 @@ class PPOcr(OcrInterface):
 
 class PPOcrVl(OcrInterface):
     def __init__(self, device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu"):
-        model_path = os.path.join(pkg.ModelDir, "paddle")
+        model_path = os.path.join(pkg.ModelDir, pkg.Paddle)
         ensure_dir(model_path)
 
         enable_hpi = None
