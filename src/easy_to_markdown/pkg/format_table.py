@@ -1,12 +1,14 @@
 from __future__ import annotations
-from lxml import etree, html
-from pydantic import BaseModel, ConfigDict, Field, model_validator
-from typing import Optional, Literal, Iterable
-import numpy as np
-import re
+
 import copy
 import logging
+import re
 from logging import NullHandler
+from typing import Literal
+
+import numpy as np
+from lxml import etree, html
+from pydantic import BaseModel, ConfigDict, Field
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
@@ -25,7 +27,7 @@ class TableCell(BaseModel):
     rowspan: int = Field(default=1, ge=1)
     colspan: int = Field(default=1, ge=1)
     tag: Literal["td", "th"] = "td"
-    bbox: Optional[list[float]] = Field(default=None, min_length=4, max_length=4)
+    bbox: list[float] | None = Field(default=None, min_length=4, max_length=4)
     is_html: bool = Field(default=False)
     is_original_rowspan: bool = True
 
@@ -39,25 +41,17 @@ class Table(BaseModel):
     height: float = Field(gt=0)
     origin_x: float = 0.0
     origin_y: float = 0.0
-    rows: list[TableRow] = Field(
-        default_factory=list
-    )
+    rows: list[TableRow] = Field(default_factory=list)
     caption: str | None = None
 
     def add_row(self, cells: list[TableCell]) -> TableRow:
-        row = TableRow(
-            cells=list(cells)
-        )
+        row = TableRow(cells=list(cells))
 
         self.rows.append(row)
         return row
 
     def get_cells(self) -> list[TableCell]:
-        return [
-            cell
-            for row in self.rows
-            for cell in row.cells
-        ]
+        return [cell for row in self.rows for cell in row.cells]
 
     def _get_bbox_array(self) -> np.ndarray:
         cells = self.get_cells()
@@ -80,15 +74,12 @@ class Table(BaseModel):
         if values.size == 0:
             return values
 
-        values = np.sort(
-            values.astype(np.float64)
-        )
+        values = np.sort(values.astype(np.float64))
 
         groups = []
         current = [values[0]]
 
         for value in values[1:]:
-
             if value - current[-1] <= tolerance:
                 current.append(value)
             else:
@@ -98,10 +89,7 @@ class Table(BaseModel):
         groups.append(current)
 
         return np.asarray(
-            [
-                np.mean(group)
-                for group in groups
-            ],
+            [np.mean(group) for group in groups],
             dtype=np.float64,
         )
 
@@ -155,10 +143,10 @@ class Table(BaseModel):
         return x_grid, y_grid
 
     @staticmethod
-    def _nearest_grid_index(values: np.ndarray, grid: np.ndarray, tolerance: float) -> np.ndarray:
-        distance = np.abs(
-            values[:, None] - grid[None, :]
-        )
+    def _nearest_grid_index(
+        values: np.ndarray, grid: np.ndarray, tolerance: float
+    ) -> np.ndarray:
+        distance = np.abs(values[:, None] - grid[None, :])
 
         indices = np.argmin(
             distance,
@@ -170,28 +158,21 @@ class Table(BaseModel):
             indices,
         ]
 
-        if np.any(
-                min_distance > tolerance
-        ):
-            logger.error(
-                "Some bbox coordinates cannot "
-                "be mapped to table grid"
-            )
+        if np.any(min_distance > tolerance):
+            logger.error("Some bbox coordinates cannot be mapped to table grid")
 
         return indices
 
     def calculate_spans(
-            self,
-            tolerance: float = 2.0,
+        self,
+        tolerance: float = 2.0,
     ) -> None:
         bbox = self._get_bbox_array()
 
         if bbox.size == 0:
             return
 
-        x_grid, y_grid = self.build_grid(
-            tolerance=tolerance
-        )
+        x_grid, y_grid = self.build_grid(tolerance=tolerance)
 
         x1 = bbox[:, 0]
         y1 = bbox[:, 1]
@@ -226,33 +207,21 @@ class Table(BaseModel):
         rows = row_end - row_start
 
         if np.any(cols <= 0):
-            raise ValueError(
-                "Invalid colspan detected"
-            )
+            raise ValueError("Invalid colspan detected")
 
         if np.any(rows <= 0):
-            raise ValueError(
-                "Invalid rowspan detected"
-            )
+            raise ValueError("Invalid rowspan detected")
 
         cells = self.get_cells()
 
         for i, cell in enumerate(cells):
-            cell.col = int(
-                col_start[i]
-            ) + 1
+            cell.col = int(col_start[i]) + 1
 
-            cell.row = int(
-                row_start[i]
-            ) + 1
+            cell.row = int(row_start[i]) + 1
 
-            cell.colspan = int(
-                cols[i]
-            )
+            cell.colspan = int(cols[i])
 
-            cell.rowspan = int(
-                rows[i]
-            )
+            cell.rowspan = int(rows[i])
 
         for row in self.rows:
             if not row.cells:
@@ -273,8 +242,7 @@ class HtmlTableRenderer:
 
     def render(self, table: Table) -> str:
         table_element = etree.Element(
-            "table",
-            style=f"border-collapse: collapse;{self.border_style}"
+            "table", style=f"border-collapse: collapse;{self.border_style}"
         )
 
         if table.caption:
@@ -286,11 +254,7 @@ class HtmlTableRenderer:
 
         # rows
         for row in table.rows:
-            tr = etree.SubElement(
-                table_element,
-                "tr",
-                style=f"{self.border_style}"
-            )
+            tr = etree.SubElement(table_element, "tr", style=f"{self.border_style}")
 
             for cell in row.cells:
                 self._render_cell(tr, cell)
@@ -303,8 +267,8 @@ class HtmlTableRenderer:
 
     @staticmethod
     def set_html_content(
-            element: etree._Element,
-            content: str,
+        element: etree._Element,
+        content: str,
     ) -> None:
         if not content:
             return
@@ -325,8 +289,8 @@ class HtmlTableRenderer:
 
     @staticmethod
     def set_text_with_br(
-            element: etree._Element,
-            text: str,
+        element: etree._Element,
+        text: str,
     ) -> None:
         parts = text.split("\n")
 
@@ -350,7 +314,10 @@ class HtmlTableRenderer:
 
         # colspan
         if cell.colspan > 1:
-            td.set("colspan", str(cell.colspan), )
+            td.set(
+                "colspan",
+                str(cell.colspan),
+            )
 
         if cell.is_html:
             self.set_html_content(td, cell.text)
@@ -402,7 +369,7 @@ def _bbox_center_distance(cell: TableCell, x: float) -> float:
 
 
 def _find_base_column_by_bbox(
-        base: dict[int, TableCell], matches: dict[int, int], source_cell: TableCell
+    base: dict[int, TableCell], matches: dict[int, int], source_cell: TableCell
 ) -> int | None:
     if source_cell.bbox is None:
         return None
@@ -458,7 +425,10 @@ def compare_header(a_table: Table, b_table: Table) -> dict[int, tuple[int, ...]]
 
     base_text, base_headers, source_text, source_headers = {}, {}, {}, {}
 
-    for item in [(base_text, base_headers, base), (source_text, source_headers, source)]:
+    for item in [
+        (base_text, base_headers, base),
+        (source_text, source_headers, source),
+    ]:
         text_original, headers, table_row = item
         for col, cell in table_row.items():
             text = _normalize_cell_text(cell.text)
@@ -473,14 +443,10 @@ def compare_header(a_table: Table, b_table: Table) -> dict[int, tuple[int, ...]]
     used_source: set[int] = set()
 
     for base_col, base_text_value in base_headers.items():
-
         candidates = [
             source_col
             for source_col, source_text_value in source_headers.items()
-            if (
-                    source_col not in used_source
-                    and source_text_value == base_text_value
-            )
+            if (source_col not in used_source and source_text_value == base_text_value)
         ]
 
         if not candidates:
@@ -494,25 +460,17 @@ def compare_header(a_table: Table, b_table: Table) -> dict[int, tuple[int, ...]]
         matches[base_col] = source_col
         used_source.add(source_col)
 
-    source_positions = [
-        matches[base_col]
-        for base_col in sorted(matches)
-    ]
+    source_positions = [matches[base_col] for base_col in sorted(matches)]
 
     # compare whether the two table headers are the same
     if source_positions != sorted(source_positions):
         return None
 
     mapping: dict[int, list[int]] = {
-        base_col: [source_col]
-        for base_col, source_col in matches.items()
+        base_col: [source_col] for base_col, source_col in matches.items()
     }
 
-    empty_source_cols = [
-        col
-        for col, text in source_text.items()
-        if not text
-    ]
+    empty_source_cols = [col for col, text in source_text.items() if not text]
 
     for source_col in empty_source_cols:
         source_cell = source[source_col]
@@ -528,7 +486,6 @@ def compare_header(a_table: Table, b_table: Table) -> dict[int, tuple[int, ...]]
         mapping[base_col].append(source_col)
 
     for base_col, source_cols in mapping.items():
-
         source_cols.sort()
 
         expected = list(
@@ -541,10 +498,7 @@ def compare_header(a_table: Table, b_table: Table) -> dict[int, tuple[int, ...]]
         if source_cols != expected:
             return None
 
-    return {
-        base_col: tuple(source_cols)
-        for base_col, source_cols in mapping.items()
-    }
+    return {base_col: tuple(source_cols) for base_col, source_cols in mapping.items()}
 
 
 def _bbox_x_overlap(a: TableCell, b: TableCell) -> float:
@@ -579,8 +533,7 @@ def _bbox_x_overlap_ratio(a: TableCell, b: TableCell) -> float:
 
 
 def build_row_mapping(
-        base_row: list[TableCell],
-        source_row: list[TableCell]
+    base_row: list[TableCell], source_row: list[TableCell]
 ) -> dict[int, tuple[int, ...]] | None:
     if not base_row or not source_row:
         return None
@@ -597,19 +550,16 @@ def build_row_mapping(
     )
 
     mapping: dict[int, list[int]] = {
-        (base_col + 1): []
-        for base_col in range(max_cell_count)
+        (base_col + 1): [] for base_col in range(max_cell_count)
     }
 
     for source_col, source_cell in source.items():
-
         if source_cell.bbox is None:
             return None
 
         candidates: list[tuple[float, float, int]] = []
 
         for base_col, base_cell in base.items():
-
             if base_cell.bbox is None:
                 continue
 
@@ -656,7 +606,6 @@ def build_row_mapping(
         mapping[base_col].append(source_col)
 
     for base_col, source_cols in mapping.items():
-
         if not source_cols:
             return None
 
@@ -673,25 +622,20 @@ def build_row_mapping(
             return None
 
         source_positions = [
-            source_col
-            for base_col in sorted(mapping)
-            for source_col in mapping[base_col]
+            source_col for base_col in sorted(mapping) for source_col in source_cols
         ]
 
         if source_positions != sorted(source_positions):
             return None
 
-    return {
-        base_col: tuple(source_cols)
-        for base_col, source_cols in mapping.items()
-    }
+    return {base_col: tuple(source_cols) for base_col, source_cols in mapping.items()}
 
 
 def _rows_structure_similar(
-        a_row: list[TableCell],
-        b_row: list[TableCell],
-        *,
-        x_tolerance: float = 10.0,
+    a_row: list[TableCell],
+    b_row: list[TableCell],
+    *,
+    x_tolerance: float = 10.0,
 ) -> bool:
     if not a_row or not b_row:
         return False
@@ -709,13 +653,12 @@ def _rows_structure_similar(
         return False
 
     for a_cell, b_cell in zip(a_cells, b_cells):
-
         if int(a_cell.col) != int(b_cell.col):
             return False
 
         if max(int(a_cell.colspan), 1) != max(
-                int(b_cell.colspan),
-                1,
+            int(b_cell.colspan),
+            1,
         ):
             return False
 
@@ -752,10 +695,7 @@ def _build_logical_rows(rows: list[TableRow]) -> list[dict[int, TableCell]]:
     if max_row <= 0:
         return []
 
-    occupancy: list[dict[int, TableCell]] = [
-        {}
-        for _ in range(max_row + 1)
-    ]
+    occupancy: list[dict[int, TableCell]] = [{} for _ in range(max_row + 1)]
 
     for row in rows:
         for cell in row.cells:
@@ -773,22 +713,15 @@ def _build_logical_rows(rows: list[TableRow]) -> list[dict[int, TableCell]]:
             )
 
             if start_row < 1:
-                raise ValueError(
-                    f"Invalid cell.row={start_row}: "
-                    f"{cell!r}"
-                )
+                raise ValueError(f"Invalid cell.row={start_row}: {cell!r}")
 
             if start_col < 1:
-                raise ValueError(
-                    f"Invalid cell.col={start_col}: "
-                    f"{cell!r}"
-                )
+                raise ValueError(f"Invalid cell.col={start_col}: {cell!r}")
 
             for logical_row in range(
-                    start_row,
-                    start_row + rowspan,
+                start_row,
+                start_row + rowspan,
             ):
-
                 if logical_row >= len(occupancy):
                     raise ValueError(
                         "Cell exceeds table row range: "
@@ -798,7 +731,9 @@ def _build_logical_rows(rows: list[TableRow]) -> list[dict[int, TableCell]]:
 
                 for logical_col in range(start_col, start_col + colspan):
                     new_cell = copy.deepcopy(cell)
-                    new_cell.is_original_rowspan = logical_row == cell.row and logical_col == cell.col
+                    new_cell.is_original_rowspan = (
+                        logical_row == cell.row and logical_col == cell.col
+                    )
                     occupancy[logical_row][logical_col] = new_cell
 
     return occupancy[1:]
@@ -808,27 +743,20 @@ def _is_rowspan_only_row(row: dict[int, TableCell]) -> bool:
     if not row:
         return False
 
-    return all(
-        not cell.is_original_rowspan
-        for cell in row.values()
-    )
+    return all(not cell.is_original_rowspan for cell in row.values())
 
 
 def _merge_single_row(
-        logical_row: dict[int, TableCell],
-        column_mapping: dict[int, tuple[int, ...]],
-        base_column_count: int,
+    logical_row: dict[int, TableCell],
+    column_mapping: dict[int, tuple[int, ...]],
+    base_column_count: int,
 ) -> list[TableCell]:
     result: list[TableCell] = []
 
     new_column_mapping = copy.deepcopy(column_mapping)
     logical_row_keys = logical_row.keys()
 
-    mapped_columns = set(
-        col
-        for columns in column_mapping.values()
-        for col in columns
-    )
+    mapped_columns = set(col for columns in column_mapping.values() for col in columns)
 
     if len(logical_row_keys) > len(mapped_columns):
         extra_keys = logical_row_keys - mapped_columns
@@ -839,10 +767,9 @@ def _merge_single_row(
             )
 
     for base_col in range(
-            1,
-            base_column_count + 1,
+        1,
+        base_column_count + 1,
     ):
-
         source_cols = new_column_mapping.get(base_col)
         if not source_cols:
             continue
@@ -866,7 +793,7 @@ def _merge_single_row(
 
 
 def _get_source_cells(
-        logical_row: dict[int, TableCell], source_cols: tuple[int, ...]
+    logical_row: dict[int, TableCell], source_cols: tuple[int, ...]
 ) -> list[TableCell]:
     result: list[TableCell] = []
 
@@ -895,11 +822,7 @@ def _merge_source_cells(source_cells: list[TableCell], base_col: int) -> TableCe
     if len(source_cells) == 1:
         cell = source_cells[0]
 
-        return _copy_cell(
-            cell,
-            col=base_col,
-            colspan=1
-        )
+        return _copy_cell(cell, col=base_col, colspan=1)
 
     source_cells = sorted(
         source_cells,
@@ -909,14 +832,10 @@ def _merge_source_cells(source_cells: list[TableCell], base_col: int) -> TableCe
     text = _merge_cell_text(source_cells)
     bbox = _merge_cell_bbox(source_cells)
 
-    rowspan = max(
-        max(int(cell.rowspan), 1)
-        for cell in source_cells
-    )
+    rowspan = max(max(int(cell.rowspan), 1) for cell in source_cells)
 
     result = next(
-        (item for item in source_cells if item.is_original_rowspan),
-        source_cells[0]
+        (item for item in source_cells if item.is_original_rowspan), source_cells[0]
     )
 
     return _copy_cell(
@@ -946,36 +865,20 @@ def _merge_cell_text(cells: list[TableCell]) -> str:
 
 
 def _merge_cell_bbox(
-        cells: list[TableCell],
+    cells: list[TableCell],
 ) -> list[float] | None:
-    bboxes = [
-        cell.bbox
-        for cell in cells
-        if cell.bbox is not None
-    ]
+    bboxes = [cell.bbox for cell in cells if cell.bbox is not None]
 
     if not bboxes:
         return None
 
-    x1 = min(
-        bbox[0]
-        for bbox in bboxes
-    )
+    x1 = min(bbox[0] for bbox in bboxes)
 
-    y1 = min(
-        bbox[1]
-        for bbox in bboxes
-    )
+    y1 = min(bbox[1] for bbox in bboxes)
 
-    x2 = max(
-        bbox[2]
-        for bbox in bboxes
-    )
+    x2 = max(bbox[2] for bbox in bboxes)
 
-    y2 = max(
-        bbox[3]
-        for bbox in bboxes
-    )
+    y2 = max(bbox[3] for bbox in bboxes)
 
     return [x1, y1, x2, y2]
 
@@ -988,7 +891,9 @@ def _copy_cell(cell: TableCell, **changes) -> TableCell:
 
 
 def merge_rows(
-        rows: list[TableRow], column_mapping: dict[int, tuple[int, ...]], same_header: bool = False
+    rows: list[TableRow],
+    column_mapping: dict[int, tuple[int, ...]],
+    same_header: bool = False,
 ) -> list[TableRow]:
     if not rows:
         return []
@@ -1055,13 +960,14 @@ def merge_table(table_list: list[Table]) -> Table | None:
 
         all_bbox = [
             cell.bbox
-            for rows in table_item.rows for cell in rows.cells
+            for rows in table_item.rows
+            for cell in rows.cells
             if cell.bbox is not None
         ]
 
         if all_bbox:
             box_array = np.array(all_bbox)
-            max_y2 = np.max((box_array[:, 3]))
+            max_y2 = np.max(box_array[:, 3])
             height = max(height, height + float(max_y2))
 
         first_table.rows.extend(table_item.rows)
@@ -1070,8 +976,7 @@ def merge_table(table_list: list[Table]) -> Table | None:
     first_table.height = height
 
     occupancy: list[TableRow] = [
-        TableRow(cells=[])
-        for _ in range(len(first_table.rows))
+        TableRow(cells=[]) for _ in range(len(first_table.rows))
     ]
 
     max_cell_count = max(
@@ -1080,8 +985,7 @@ def merge_table(table_list: list[Table]) -> Table | None:
     )
 
     row_mapping_list: list[dict[int, TableCell]] = [
-        {cell.col: cell for cell in row.cells}
-        for row in first_table.rows
+        {cell.col: cell for cell in row.cells} for row in first_table.rows
     ]
 
     for cell_index in range(max_cell_count):
@@ -1091,7 +995,9 @@ def merge_table(table_list: list[Table]) -> Table | None:
             cell_col_index = cell_index + 1
             if cell_col_index in row_obj:
                 cell = row_obj[cell_col_index]
-                if cell.is_original_rowspan and (current_cell is None or cell.col == current_cell.col):
+                if cell.is_original_rowspan and (
+                    current_cell is None or cell.col == current_cell.col
+                ):
                     cell.rowspan = 1
                     cell.row = row_index + 1
                     current_cell = cell
