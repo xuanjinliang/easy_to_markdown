@@ -34,7 +34,7 @@ class APIModelConfig(BaseModel):
     parallel_tool_calls: bool = True
     text_format: TextFormat | type[BaseModel] = TextFormat()
     extra_args: dict[str, Any] = Field(default_factory=dict)
-    workers: int = Field(default=4, ge=1)
+    workers: int = Field(default=3, ge=1)
 
 
 class ModelInfo(BaseModel):
