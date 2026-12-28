@@ -26,3 +26,4 @@ llm:
   temperature: 0
   base_url: http://localhost:8777/v1
   api_key: not-needed
+  workers: 3 # default 4, llm 并发数量

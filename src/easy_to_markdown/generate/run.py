@@ -42,6 +42,7 @@ async def cli_run_command(args):
             temperature=config.llm.temperature,
             base_url=config.llm.base_url,
             api_key=config.llm.api_key,
+            workers=config.llm.workers,
         )
         if len(config.llm.base_url) > 0 and config.llm.model is not None
         else None
