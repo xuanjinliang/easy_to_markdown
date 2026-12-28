@@ -57,7 +57,7 @@ easy_to_markdown convert -i ./pdf_demo/demo2.pdf --config ./src/easy_to_markdown
 如果想获取更多的命令可以执行：
 
 ```bash
-poetry run easy_to_markdown --help
+easy_to_markdown --help
 ```
 
 ## 许可证

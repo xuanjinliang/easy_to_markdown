@@ -71,7 +71,7 @@ easy_to_markdown convert -i ./pdf_demo/demo2.pdf --config ./src/easy_to_markdown
 For more available commands, run:
 
 ```bash
-poetry run easy_to_markdown --help
+easy_to_markdown --help
 
 ```
 
