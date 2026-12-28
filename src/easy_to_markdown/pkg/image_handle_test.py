@@ -2,7 +2,7 @@ import unittest
 import os
 from easy_to_markdown import pkg
 from easy_to_markdown.pkg.files_handle import get_file
-from src.easy_to_markdown.pkg.image_handle import get_image_extension
+from easy_to_markdown.pkg.image_handle import get_image_extension
 
 
 class TestReadFile(unittest.TestCase):

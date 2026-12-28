@@ -2,7 +2,7 @@ import unittest
 import os
 from easy_to_markdown import pkg
 from easy_to_markdown.generate import ParsingResult
-from src.easy_to_markdown.pkg.draw_label import generate_candidates, get_text_size
+from easy_to_markdown.pkg.draw_label import generate_candidates, get_text_size
 from easy_to_markdown.pkg.pdf_to_image import ImageResponse
 
 

@@ -35,11 +35,11 @@ from easy_to_markdown.mode_interface.table.table_structure_recognition import (
 )
 from easy_to_markdown.pkg.common import chunk_list, ensure_dir
 from easy_to_markdown.pkg.pdf_to_image import ImageResponse
-from src.easy_to_markdown.generate.table_cell_position import (
+from easy_to_markdown.generate.table_cell_position import (
     clean_cell_detections,
     table_cell_category,
 )
-from src.easy_to_markdown.pkg.draw_label import BboxLabel
+from easy_to_markdown.pkg.draw_label import BboxLabel
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())

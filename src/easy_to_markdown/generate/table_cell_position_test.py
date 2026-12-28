@@ -1,7 +1,7 @@
 import unittest
 import os
 from easy_to_markdown import pkg
-from src.easy_to_markdown.generate.table_cell_position import clean_cell_detections
+from easy_to_markdown.generate.table_cell_position import clean_cell_detections
 
 
 class TestTableCellLocation(unittest.TestCase):

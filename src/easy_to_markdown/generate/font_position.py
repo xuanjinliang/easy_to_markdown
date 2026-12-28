@@ -1,7 +1,7 @@
 import cv2
 from easy_to_markdown.generate import ParsingResult
 from easy_to_markdown.pkg.pdf_to_image import ImageResponse
-from src.easy_to_markdown.pkg.draw_label import draw_labels, BboxLabel, DrawImageLabel
+from easy_to_markdown.pkg.draw_label import draw_labels, BboxLabel, DrawImageLabel
 
 
 def layout_labels(
