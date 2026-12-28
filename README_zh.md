@@ -4,8 +4,7 @@
 
 ## 概述
 
-EasyToMarkdown 旨在简化将PDF文档转换为干净、可编辑的Markdown文本的过程。利用PaddleX对PDF进行版本分析
-与文本提取，再利用LLM模型对文档进行合并操作，目的是减少LLM对图片文档产生的幻读，尽可能保证内容识别准确。
+EasyToMarkdown 旨在简化将PDF文档转换为干净、可编辑的Markdown文本的过程。利用PaddleX对PDF进行版本分析与文本提取，再利用LLM模型对文档进行合并操作，目的是减少LLM对图片文档产生的幻读，尽可能保证内容识别准确。
 
 ## 功能特性：
 
@@ -47,7 +46,7 @@ pip install .
 easy_to_markdown download
 ```
 
-自行配置LLM的参数，详细参数`./src/easy_to_markdown/config.yaml`
+自行配置LLM的参数，详细参考:`./src/easy_to_markdown/config.yaml`
 
 执行命令：
 
