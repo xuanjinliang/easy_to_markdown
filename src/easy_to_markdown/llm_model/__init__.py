@@ -29,7 +29,7 @@ class APIModelConfig(BaseModel):
     reasoning_effort: (
         Literal["none", "minimal", "low", "medium", "high", "xhigh", "max"] | None
     ) = None
-    max_retry: int = Field(default=4, ge=1)
+    max_retry: int = Field(default=3, ge=1)
     model_client_stream: bool = True
     parallel_tool_calls: bool = True
     text_format: TextFormat | type[BaseModel] = TextFormat()

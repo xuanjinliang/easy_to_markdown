@@ -30,6 +30,7 @@ class LLMConfig(BaseConfig):
     temperature: float = Field(default=0.0, ge=0.0, le=2.0)
     base_url: str = ""
     api_key: str = ""
+    max_retry: int = Field(default=3, ge=1)
     workers: int = Field(default=4, ge=1)
 
 

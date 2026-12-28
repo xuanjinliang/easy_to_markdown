@@ -6,7 +6,7 @@ parse:
   device: cpu # "cpu" || "cuda:0"
   conf: 0.25 # gt=0, le=1
   padding: 5 # paddle 识别方框的容错空间
-  max_retry: 3 # LLM最大尝试3次
+  max_retry: 3 # 模型最大尝试3次
   font_scale: 0.6 # 字体缩放
   font_space: 4 # 字体间隔
   border_space: 4 # 边框间隔
@@ -27,3 +27,4 @@ llm:
   base_url: http://localhost:8777/v1
   api_key: not-needed
   workers: 3 # default 4, llm 并发数量
+  max_retry: 3 # LLM最大尝试3次
