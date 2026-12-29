@@ -85,6 +85,7 @@ class ToMarkdown(unittest.IsolatedAsyncioTestCase):
                 temperature=0,
                 base_url="http://localhost:8777/v1",
                 api_key="not-needed",
+                max_retry=3,
             ),
         )
         md_json_info = await md_json_writer.run(file_parsing_result_list)
