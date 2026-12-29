@@ -1,6 +1,6 @@
 # easy_to_markdown
 
-[![PyPI](https://img.shields.io/badge/PyPI-v0.1.0-blue)](https://pypi.org/project/easy-to-markdown/)
+[![PyPI](https://img.shields.io/badge/PyPI-v0.1.1-blue)](https://pypi.org/project/easy-to-markdown/)
 
 ## Overview
 
@@ -77,8 +77,8 @@ Run the conversion command:
 ```bash
 easy_to_markdown convert -i ./pdf_demo/demo2.pdf --config ./src/easy_to_markdown/config.yaml
 ```
-For `pdf_demo/demo2.pdf`, the generated output can be found in `pdf_demo/md_dir/md_result.md`.
 
+For `pdf_demo/demo2.pdf`, the generated output can be found in `pdf_demo/md_dir/md_result.md`.
 
 To view additional available commands and options, run:
 
