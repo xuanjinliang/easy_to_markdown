@@ -46,7 +46,19 @@ pip install .
 easy_to_markdown download
 ```
 
-自行配置LLM的参数，详细参考:`./src/easy_to_markdown/config.yaml`
+自行配置LLM的参数，本地模型参考:`./src/easy_to_markdown/config.yaml`
+
+LLM模型配置：
+
+```yaml
+llm:
+  model: deepseek-flash
+  temperature: 0
+  base_url: https://api.deepseek.com
+  api_key: sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  workers: 3 # default 4, llm 并发数量
+  max_retry: 3 # LLM最大尝试3次
+```
 
 执行命令：
 
