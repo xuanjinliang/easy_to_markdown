@@ -25,7 +25,12 @@ from easy_to_markdown.generate.block_process import (
 from easy_to_markdown.generate.font_position import draw_labels_info, layout_labels
 from easy_to_markdown.generate.set_block_content import SetBlockContent
 from easy_to_markdown.generate.table_cell_content import TableCellOCRContent
-from easy_to_markdown.llm_model import APIModelConfig
+from easy_to_markdown.generate.table_cell_position import (
+    clean_cell_detections,
+    table_cell_category,
+)
+from easy_to_markdown.llm_model import APIModelConfig, ModelInfo
+from easy_to_markdown.mode_interface.formula import recognition
 from easy_to_markdown.mode_interface.layout import LayoutResult
 from easy_to_markdown.mode_interface.layout.pp_doclayout import PPDocLayout
 from easy_to_markdown.mode_interface.ocr import OCRContent, pp_ocr
@@ -34,12 +39,8 @@ from easy_to_markdown.mode_interface.table.table_structure_recognition import (
     TableStructureRecognition,
 )
 from easy_to_markdown.pkg.common import chunk_list, ensure_dir
-from easy_to_markdown.pkg.pdf_to_image import ImageResponse
-from easy_to_markdown.generate.table_cell_position import (
-    clean_cell_detections,
-    table_cell_category,
-)
 from easy_to_markdown.pkg.draw_label import BboxLabel
+from easy_to_markdown.pkg.pdf_to_image import ImageResponse
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
@@ -74,6 +75,11 @@ class LayoutParsing:
         # ocr
         # self.ocr_model = pp_ocr.PPOcrVl(device=parsing_info.device)
         self.ocr_model = pp_ocr.PPOcr(device=parsing_info.device)
+
+        # formula
+        self.formula_model = recognition.PPFormulaRecognition(
+            device=parsing_info.device
+        )
 
         self.llm_conf = parsing_info.llm_conf
         # llm
@@ -143,6 +149,13 @@ class LayoutParsing:
 
                 llm_crop_path = block.llm_crop_path
                 if llm_crop_path is None:
+                    continue
+
+                formula_content = block.formula_content
+                if isinstance(formula_content, str) and len(formula_content) > 0:
+                    file_parsing.blocks[i].block_content = ModelInfo(
+                        content=formula_content
+                    )
                     continue
 
                 ocr_content = block.ocr_content
@@ -506,16 +519,6 @@ class LayoutParsing:
                 pending_indices,
             )
 
-        # exec_num = 0
-        # while exec_num < self.parsing_info.max_retry:
-        #     try:
-        #         parsing_info_list = self.model.format(image_list=image_list_path)
-        #         break
-        #     except Exception as e:
-        #         logger.error(e)
-        #     finally:
-        #         exec_num += 1
-
         file_parsing_list = []
 
         for i, blocks in enumerate(parsing_info_list):
@@ -635,9 +638,25 @@ class LayoutParsing:
 
         return parsing_info_list
 
+    def formula_inference(self, image_list: list[str]) -> list[str]:
+        parsing_info_list = []
+        exec_num = 0
+        while exec_num < self.parsing_info.max_retry:
+            try:
+                parsing_info_list = self.formula_model.predict(image_list=image_list)
+                break
+            except Exception as e:
+                logger.error(e)
+            finally:
+                exec_num += 1
+
+        return parsing_info_list
+
     async def ocr_handle_item(self, blocks: list[ParsingResult]) -> list[ParsingResult]:
 
         text_blocks_index: list[tuple[int, str]] = []
+        formula_blocks_index: list[tuple[int, str]] = []
+
         for index, block in enumerate(blocks):
             if block.remove:
                 continue
@@ -657,29 +676,52 @@ class LayoutParsing:
             if crop_img_path is None:
                 continue
 
-            text_blocks_index.append((index, crop_img_path))
-
-        if len(text_blocks_index) == 0:
-            return blocks
-
-        loop = asyncio.get_running_loop()
-
-        async with self.pipeline_lock:
-            results = await loop.run_in_executor(
-                self.executor,
-                self.ocr_inference,
-                [x[1] for x in text_blocks_index],
-            )
-
-        for (index, _), ocr_content in zip(text_blocks_index, results):
-            if (
-                len(ocr_content.content) <= 0
-                or len(ocr_content.bbox) == 0
-                or all(len(x) <= 0 for x in ocr_content.content)
-            ):
-                blocks[index].ocr_content = None
+            if canonical == "formula":
+                formula_blocks_index.append((index, crop_img_path))
             else:
-                blocks[index].ocr_content = ocr_content
+                text_blocks_index.append((index, crop_img_path))
+
+        func_list = [
+            {
+                "func": self.formula_inference,
+                "blocks_index": formula_blocks_index,
+            },
+            {
+                "func": self.ocr_inference,
+                "blocks_index": text_blocks_index,
+            },
+        ]
+
+        for item in func_list:
+            func = item["func"]
+            blocks_index = item["blocks_index"]
+
+            if len(blocks_index) == 0:
+                continue
+
+            loop = asyncio.get_running_loop()
+
+            async with self.pipeline_lock:
+                results = await loop.run_in_executor(
+                    self.executor,
+                    func,
+                    [x[1] for x in blocks_index],
+                )
+
+            for (index, _), ocr_content in zip(blocks_index, results):
+                if isinstance(ocr_content, str):
+                    blocks[index].formula_content = ocr_content
+                elif isinstance(ocr_content, OCRContent):
+                    if (
+                        len(ocr_content.content) <= 0
+                        or len(ocr_content.bbox) == 0
+                        or all(len(x) <= 0 for x in ocr_content.content)
+                    ):
+                        blocks[index].ocr_content = None
+                    else:
+                        blocks[index].ocr_content = ocr_content
+                else:
+                    logger.error(f"unknown ocr_content type: {type(ocr_content)}")
 
         return blocks
 

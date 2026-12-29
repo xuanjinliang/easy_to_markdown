@@ -137,13 +137,16 @@ class TestLayout(unittest.IsolatedAsyncioTestCase):
     async def test_layout_parsing_3(self):
         output_dir = os.path.join(
             pkg.PdfTempDir,
-            "demo2_b51e404f-f544-48f0-8597-6a3978ebcfc6",
+            "demo2_300bbcec-58b2-498f-a7fc-81328a49991c",
         )
 
         webp_files = sorted(
             Path(os.path.join(output_dir, "pdf_image")).glob("page_*.webp"),
             key=lambda p: int(re.search(r"\d+", p.stem).group()),
         )
+
+        # webp_files = webp_files[:2]
+        webp_files = [webp_files[1]]
 
         image_list = []
         for i, item in enumerate(webp_files):

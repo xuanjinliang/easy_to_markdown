@@ -1,11 +1,14 @@
 from __future__ import annotations
+
+from typing import Literal, Optional
+
 from pydantic import BaseModel, Field
-from typing import Optional, Literal
-from easy_to_markdown.pkg.pdf_to_image import ImageResponse
-from easy_to_markdown.mode_interface.ocr import OCRContent
-from easy_to_markdown.mode_interface.layout import LayoutResult
+
 from easy_to_markdown.llm_model import ModelInfo
+from easy_to_markdown.mode_interface.layout import LayoutResult
+from easy_to_markdown.mode_interface.ocr import OCRContent
 from easy_to_markdown.pkg.format_table import Table
+from easy_to_markdown.pkg.pdf_to_image import ImageResponse
 
 
 class ParsingResult(LayoutResult):
@@ -14,21 +17,14 @@ class ParsingResult(LayoutResult):
     block_content: ModelInfo | None = None
     remove: bool = False
     remove_reason: str = ""
-    crop_path: Optional[str] = Field(default=None)
-    crop_bbox: Optional[list[float]] = Field(
-        default=None,
-        min_length=4,
-        max_length=4
-    )
-    llm_crop_path: Optional[str] = Field(default=None)
-    llM_crop_bbox: Optional[list[float]] = Field(
-        default=None,
-        min_length=4,
-        max_length=4
-    )
+    crop_path: str | None = Field(default=None)
+    crop_bbox: list[float] | None = Field(default=None, min_length=4, max_length=4)
+    llm_crop_path: str | None = Field(default=None)
+    llM_crop_bbox: list[float] | None = Field(default=None, min_length=4, max_length=4)
     ocr_content: OCRContent | None = None
+    formula_content: str = ""
     table_model: list[str] = []
-    table_info: Optional[TableInfo] = None
+    table_info: TableInfo | None = None
 
 
 class CellInfo(BaseModel):
@@ -78,7 +74,7 @@ class TableInfo(ContainerInfo):
 
 class FileParsingResult(BaseModel):
     img_info: ImageResponse
-    vis_path: Optional[str] = ""
+    vis_path: str | None = ""
     blocks: list[ParsingResult]
 
 
@@ -95,8 +91,8 @@ class MarkdownInfo(BaseModel):
     level: int = 0
     block_content: str = ""
     is_html: bool = False
-    block_image_content: Optional[str] = Field(default=None)
-    table_info: Optional[Table] = None
+    block_image_content: str | None = Field(default=None)
+    table_info: Table | None = None
     merged_position: tuple[int, int] | None = None
 
 
