@@ -66,6 +66,8 @@ llm:
 easy_to_markdown convert -i ./pdf_demo/demo2.pdf --config ./src/easy_to_markdown/config.yaml
 ```
 
+以`pdf_demo/demo2.pdf`为例，生成结果可以参考`pdf_demo/md_dir/md_result.md`
+
 如果想获取更多的命令可以执行：
 
 ```bash
