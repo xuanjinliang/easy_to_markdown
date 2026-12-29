@@ -57,6 +57,10 @@ def request_model_config() -> list[dict[str, str]]:
             "repo_id": f"PaddlePaddle/{pkg.RTDETRLWirelessTable}",
             "filename": f"{pkg.Paddle}/{pkg.RTDETRLWirelessTable}",
         },
+        {
+            "repo_id": f"PaddlePaddle/{pkg.PPFormulaNetPlusL}",
+            "filename": f"{pkg.Paddle}/{pkg.PPFormulaNetPlusL}",
+        },
     ]
 
     return config
