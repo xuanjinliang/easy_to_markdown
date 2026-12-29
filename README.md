@@ -56,9 +56,21 @@ First, download the required models:
 easy_to_markdown download
 ```
 
-Configure the LLM parameters according to your needs. For details, refer to:
+Configure the LLM parameters according to your needs. For local model configuration, refer to:
 
 `./src/easy_to_markdown/config.yaml`
+
+LLM Configuration
+
+```yaml
+llm:
+  model: deepseek-flash
+  temperature: 0
+  base_url: https://api.deepseek.com
+  api_key: sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+  workers: 3 # default 4, llm 并发数量
+  max_retry: 3 # LLM最大尝试3次
+```
 
 Run the conversion command:
 
