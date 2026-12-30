@@ -20,10 +20,7 @@ class PPOcr(OcrInterface):
         model_path = os.path.join(pkg.ModelDir, pkg.Paddle)
         ensure_dir(model_path)
 
-        enable_hpi = None
-        if device == "cuda:0":
-            device = "gpu:0"
-            enable_hpi = True
+        enable_hpi: bool = device != "cpu"
 
         self.model = PaddleOCR(
             use_doc_orientation_classify=False,

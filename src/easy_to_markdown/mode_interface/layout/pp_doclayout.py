@@ -20,11 +20,7 @@ class PPDocLayout(LayoutModel):
         model_path = os.path.join(pkg.ModelDir, pkg.Paddle, pkg.PPDocLayout)
         ensure_dir(model_path)
 
-        enable_hpi = False
-        if device == "cuda:0":
-            device = "gpu:0"
-            enable_hpi = True
-
+        enable_hpi: bool = device != "cpu"
         self.model = LayoutDetection(
             model_name=pkg.PPDocLayout,
             model_dir=model_path,

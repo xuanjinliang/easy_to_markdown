@@ -35,7 +35,7 @@ class LLMConfig(BaseConfig):
 
 
 class ParseConfig(BaseConfig):
-    device: Literal["cpu", "cuda:0"] = "cpu"
+    device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu"
     conf: float = Field(default=0.25, gt=0, le=1)
     padding: int = Field(default=5, ge=0)
     max_retry: int = Field(default=3, ge=1)

@@ -19,10 +19,7 @@ class PPOcrTextDetection:
         model_path = os.path.join(pkg.ModelDir, pkg.Paddle)
         ensure_dir(model_path)
 
-        enable_hpi = None
-        if device == "cuda:0":
-            device = "gpu:0"
-            enable_hpi = True
+        enable_hpi: bool = device != "cpu"
 
         self.model = TextDetection(
             model_name=pkg.PPOCRv6MediumDet,

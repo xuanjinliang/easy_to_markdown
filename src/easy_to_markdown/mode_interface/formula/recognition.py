@@ -19,10 +19,7 @@ class PPFormulaRecognition:
 
         ensure_dir([model_path])
 
-        enable_hpi = None
-        if device == "cuda:0":
-            device = "gpu:0"
-            enable_hpi = True
+        enable_hpi: bool = device != "cpu"
 
         self.model = FormulaRecognition(
             model_name=pkg.PPFormulaNetPlusL,

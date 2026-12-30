@@ -47,7 +47,7 @@ logger.addHandler(NullHandler())
 
 
 class ParsingInfo(BaseModel):
-    device: Literal["cpu", "cuda:0"] = "cpu"
+    device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu"
     llm_conf: APIModelConfig | None
     conf: float = Field(default=0.25, gt=0, le=1)
     padding: int = 5

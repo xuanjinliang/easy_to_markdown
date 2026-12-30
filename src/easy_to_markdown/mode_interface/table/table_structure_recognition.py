@@ -24,7 +24,7 @@ from easy_to_markdown.pkg.coordinate_overlap import get_overlap_result_np
 class TableStructureRecognition:
     def __init__(
         self,
-        device: Literal["cpu", "gpu:0"] = "cpu",
+        device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu",
         conf=0.3,
         llm_conf: APIModelConfig | None = None,
     ):
