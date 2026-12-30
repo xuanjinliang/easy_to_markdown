@@ -1,4 +1,5 @@
 import os
+import re
 from typing import Literal
 
 from paddleocr import FormulaRecognition
@@ -8,6 +9,11 @@ from easy_to_markdown import pkg
 from easy_to_markdown.pkg.common import (
     ensure_dir,
 )
+
+
+def fix_cdots(latex: str) -> str:
+    latex = latex.replace(",", "")
+    return re.sub(r"\\cdots(?=[a-zA-Z])", r"\\cdots ", latex)
 
 
 class PPFormulaRecognition:
@@ -31,7 +37,7 @@ class PPFormulaRecognition:
     @staticmethod
     def process_item(result: FormulaRecResult) -> str:
         rec_formula = result.get("rec_formula", "")
-        return f"$$\n{rec_formula.replace(',', '')}\n$$" if rec_formula else ""
+        return f"$$\n{fix_cdots(rec_formula)}\n$$" if rec_formula else ""
 
     def predict(self, image_list: list[str]) -> list[str]:
         results = self.model.predict(input=image_list, batch_size=1)

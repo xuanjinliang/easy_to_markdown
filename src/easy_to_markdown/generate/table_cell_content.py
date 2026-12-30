@@ -1,24 +1,28 @@
-import os
 import asyncio
+import logging
+import os
 from concurrent.futures import ThreadPoolExecutor
+from logging import NullHandler
 from pathlib import Path
 from typing import Literal
-from PIL import Image
-from easy_to_markdown.generate import TableInfo, ContainerInfoPath
-from easy_to_markdown.pkg.common import ensure_dir, chunk_list
-from easy_to_markdown.mode_interface.ocr.pp_ocr_text_detection import PPOcrTextDetection
 
-import logging
-from logging import NullHandler
+from PIL import Image
+
+from easy_to_markdown.generate import ContainerInfoPath, TableInfo
+from easy_to_markdown.mode_interface.ocr.pp_ocr_text_detection import PPOcrTextDetection
+from easy_to_markdown.pkg.common import chunk_list, ensure_dir
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
 
 
 class TableCellOCRContent:
-    def __init__(self, device: Literal["cpu", "cuda:0"] = "cpu",
-                 max_retry: int = 3,
-                 max_workers: int = 4):
+    def __init__(
+        self,
+        device: Literal["cpu", "cuda:0", "gpu:0"] = "cpu",
+        max_retry: int = 3,
+        max_workers: int = 4,
+    ):
         self.text_detection_model = PPOcrTextDetection(device=device)
 
         self.max_retry = max_retry
@@ -34,7 +38,9 @@ class TableCellOCRContent:
         exec_num = 0
         while exec_num < self.max_retry:
             try:
-                parsing_info_list = self.text_detection_model.advanced_recognition(image_list=image_list)
+                parsing_info_list = self.text_detection_model.advanced_recognition(
+                    image_list=image_list
+                )
                 return parsing_info_list
             except Exception as e:
                 logger.error(e)
@@ -43,8 +49,7 @@ class TableCellOCRContent:
 
         return []
 
-    async def cell_handle(self,
-                          image_list: list[str]) -> list[list[list[float]]]:
+    async def cell_handle(self, image_list: list[str]) -> list[list[list[float]]]:
 
         loop = asyncio.get_running_loop()
 
@@ -73,9 +78,7 @@ class TableCellOCRContent:
         tasks = []
 
         for batch in chunk_list(img_path_list, 5):
-            task = asyncio.create_task(
-                self.cell_handle(batch)
-            )
+            task = asyncio.create_task(self.cell_handle(batch))
             tasks.append(task)
 
         results = await asyncio.gather(*tasks)
@@ -117,7 +120,7 @@ class TableCellOCRContent:
                 image_path=crop_path,
                 width=img_w,
                 height=img_h,
-                bbox=[crop_x1, crop_y1, crop_x2, crop_y2]
+                bbox=[crop_x1, crop_y1, crop_x2, crop_y2],
             )
             cell.crop_info = crop_info
 
