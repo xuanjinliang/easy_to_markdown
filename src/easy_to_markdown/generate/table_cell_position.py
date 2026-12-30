@@ -1,18 +1,25 @@
-import os
-from pathlib import Path
-from easy_to_markdown.pkg.common import ensure_dir, get_area, calc_overlap_ratio
-from easy_to_markdown.pkg.coordinate_overlap import get_overlap_result_np
-from easy_to_markdown.pkg.label_normalization import map_paddle_label
-from easy_to_markdown.pkg.draw_label import BboxLabel, DrawImageLabel, draw_labels
-from easy_to_markdown.generate import CellInfo, TableInfo, RowInfo, ColumnsInfo, ParsingResult, ImageResponse
-from typing import Any, Literal
-import numpy as np
-import cv2
-from PIL import Image
-from itertools import chain
-
 import logging
+import os
 from logging import NullHandler
+from pathlib import Path
+from typing import Any, Literal
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from easy_to_markdown.generate import (
+    CellInfo,
+    ColumnsInfo,
+    ImageResponse,
+    ParsingResult,
+    RowInfo,
+    TableInfo,
+)
+from easy_to_markdown.pkg.common import calc_overlap_ratio, ensure_dir, get_area
+from easy_to_markdown.pkg.coordinate_overlap import get_overlap_result_np
+from easy_to_markdown.pkg.draw_label import BboxLabel, DrawImageLabel, draw_labels
+from easy_to_markdown.pkg.label_normalization import map_paddle_label
 
 logger = logging.getLogger(__name__)
 logger.addHandler(NullHandler())
@@ -33,9 +40,7 @@ def normalize_bbox_np(coords: np.ndarray) -> np.ndarray:
 
 
 def nms_numpy(
-        bboxes: np.ndarray,
-        scores: np.ndarray,
-        iou_threshold: float = 0.8
+    bboxes: np.ndarray, scores: np.ndarray, iou_threshold: float = 0.8
 ) -> np.ndarray:
     if bboxes.size == 0:
         return np.empty((0,), dtype=np.int64)
@@ -101,8 +106,7 @@ def cluster_1d(values: np.ndarray, tol: float = 5) -> np.ndarray:
     return np.asarray(clusters, dtype=np.float32)
 
 
-def merge_intervals_np(
-        intervals: np.ndarray, tol: float = 5) -> np.ndarray:
+def merge_intervals_np(intervals: np.ndarray, tol: float = 5) -> np.ndarray:
     if len(intervals) == 0:
         return np.empty((0, 2), dtype=np.float32)
 
@@ -124,9 +128,8 @@ def merge_intervals_np(
 
 
 def is_full_width_np(
-        intervals: np.ndarray,
-        min_x: float,
-        max_x: float, tol: float = 5) -> bool:
+    intervals: np.ndarray, min_x: float, max_x: float, tol: float = 5
+) -> bool:
     if len(intervals) == 0:
         return False
 
@@ -142,9 +145,8 @@ def is_full_width_np(
 
 
 def is_full_height_np(
-        intervals: np.ndarray,
-        min_y: float,
-        max_y: float, tol: float = 5) -> bool:
+    intervals: np.ndarray, min_y: float, max_y: float, tol: float = 5
+) -> bool:
     if len(intervals) == 0:
         return False
 
@@ -160,9 +162,7 @@ def is_full_height_np(
 
 
 def group_cells_by_columns_np(
-        row_list: list[list[CellInfo]],
-        tol: float = 5,
-        min_overlap_ratio=0.05
+    row_list: list[list[CellInfo]], tol: float = 5, min_overlap_ratio=0.05
 ) -> list[list[list[CellInfo]]]:
     if not row_list:
         return []
@@ -206,7 +206,7 @@ def group_cells_by_columns_np(
         column_lines = np.sort(cluster_1d(column_lines, tol=tol))
 
         # 3. 根据真实行区间归类 cell
-        row_list: list[list[CellInfo]] = []
+        new_row_list: list[list[CellInfo]] = []
 
         cell_widths = x2 - x1
 
@@ -222,26 +222,31 @@ def group_cells_by_columns_np(
             ratio_by_cell = overlap / np.maximum(cell_widths, 1)
             ratio_by_column = overlap / max(row_width, 1)
 
-            mask = (overlap > tol) | (ratio_by_cell >= min_overlap_ratio) | (ratio_by_column >= min_overlap_ratio)
+            mask = (
+                (overlap > tol)
+                | (ratio_by_cell >= min_overlap_ratio)
+                | (ratio_by_column >= min_overlap_ratio)
+            )
 
             column_indices = np.where(mask)[0]
 
             # 每行内部按 y1 排序，再按 x1 排序
             if len(column_indices) > 0:
-                column_indices = column_indices[np.lexsort((x1[column_indices], y1[column_indices]))]
+                column_indices = column_indices[
+                    np.lexsort((x1[column_indices], y1[column_indices]))
+                ]
 
             column_cells = [row[int(idx)] for idx in column_indices]
-            row_list.append(column_cells)
+            new_row_list.append(column_cells)
 
-        table_list.append(row_list)
+        table_list.append(new_row_list)
 
     return table_list
 
 
 def group_cells_by_rows_np(
-        cells: list[CellInfo],
-        tol: float = 5,
-        min_overlap_ratio=0.05) -> list[list[CellInfo]]:
+    cells: list[CellInfo], tol: float = 5, min_overlap_ratio=0.05
+) -> list[list[CellInfo]]:
     if not cells:
         return []
 
@@ -299,7 +304,11 @@ def group_cells_by_rows_np(
         ratio_by_cell = overlap / np.maximum(cell_heights, 1)
         ratio_by_row = overlap / max(row_height, 1)
 
-        mask = (overlap > tol) | (ratio_by_cell >= min_overlap_ratio) | (ratio_by_row >= min_overlap_ratio)
+        mask = (
+            (overlap > tol)
+            | (ratio_by_cell >= min_overlap_ratio)
+            | (ratio_by_row >= min_overlap_ratio)
+        )
 
         row_indices = np.where(mask)[0]
 
@@ -314,19 +323,14 @@ def group_cells_by_rows_np(
 
 
 def draw_cell_label(
-        img_path: str,
-        coords_list: list[list[float]],
-        scores_list: list[float]
+    img_path: str, coords_list: list[list[float]], scores_list: list[float]
 ) -> str | None:
     if not img_path or not coords_list:
         return None
 
     bbox_label_list: list[BboxLabel] = []
     for i, item in enumerate(coords_list):
-        bbox_label = BboxLabel(
-            block_label=f"{i}_{scores_list[i]:.2f}",
-            block_bbox=item
-        )
+        bbox_label = BboxLabel(block_label=f"{i}_{scores_list[i]:.2f}", block_bbox=item)
         bbox_label_list.append(bbox_label)
 
     file_path = Path(img_path)
@@ -354,8 +358,8 @@ def draw_cell_label(
 
 
 def format_table_info(
-        table_info: TableInfo,
-        col_info: list[list[list[CellInfo]]]) -> TableInfo:
+    table_info: TableInfo, col_info: list[list[list[CellInfo]]]
+) -> TableInfo:
     output_dir = table_info.img_output_dir
 
     img = Image.open(table_info.image_path).convert("RGB")
@@ -391,7 +395,7 @@ def format_table_info(
 
             crop_img = img.crop((crop_x1, crop_y1, crop_x2, crop_y2))
 
-            crop_name = f'row_{i}_{j}.webp'
+            crop_name = f"row_{i}_{j}.webp"
             crop_path = os.path.join(output_dir, crop_name)
 
             crop_img.save(crop_path)
@@ -426,10 +430,7 @@ def format_table_info(
         total_height = max_y2 - max_y1
         overlap_height = max(0, min_y2 - min_y1)
 
-        ratio = (
-            overlap_height / total_height
-            if total_height > 0 else 0
-        )
+        ratio = overlap_height / total_height if total_height > 0 else 0
 
         min_y = max_y1
         max_y = max_y2
@@ -445,7 +446,7 @@ def format_table_info(
             width=float(max_x) - float(min_x),
             height=float(max_y) - float(min_y),
             bbox=[float(min_x), float(min_y), float(max_x), float(max_y)],
-            rows_list=rows_list
+            rows_list=rows_list,
         )
 
         table_list.append(row_info)
@@ -455,13 +456,13 @@ def format_table_info(
 
 
 def clean_cell_detections(
-        img_path: str,
-        detections: list[dict[str, Any]],
-        label_name: str = "cell",
-        score_threshold: float = 0.25,
-        use_nms: bool = True,
-        nms_iou_threshold: float = 0.8,
-        border_diff_threshold: float = 5
+    img_path: str,
+    detections: list[dict[str, Any]],
+    label_name: str = "cell",
+    score_threshold: float = 0.25,
+    use_nms: bool = True,
+    nms_iou_threshold: float = 0.8,
+    border_diff_threshold: float = 5,
 ) -> TableInfo | None:
     if not detections or not img_path:
         return None
@@ -490,9 +491,7 @@ def clean_cell_detections(
         return None
 
     draw_img_path = draw_cell_label(
-        img_path=img_path,
-        coords_list=coords_list,
-        scores_list=scores_list
+        img_path=img_path, coords_list=coords_list, scores_list=scores_list
     )
 
     if draw_img_path is None:
@@ -514,7 +513,7 @@ def clean_cell_detections(
         width=table_width,
         height=table_height,
         bbox=[min_x1, min_y1, max_x2, max_y2],
-        img_output_dir=str(output_dir)
+        img_output_dir=str(output_dir),
     )
 
     min_width = min(table_width * 0.01, 5)
@@ -533,11 +532,11 @@ def clean_cell_detections(
     areas = widths * heights
 
     valid_mask = (
-            (widths > 0.0) &
-            (heights > 0.0) &
-            (widths >= min_width) &
-            (heights >= min_height) &
-            (areas >= min_area)
+        (widths > 0.0)
+        & (heights > 0.0)
+        & (widths >= min_width)
+        & (heights >= min_height)
+        & (areas >= min_area)
     )
 
     if not np.any(valid_mask):
@@ -553,9 +552,7 @@ def clean_cell_detections(
 
     if use_nms and bboxes.shape[0] > 1:
         keep_indices = nms_numpy(
-            bboxes=bboxes,
-            scores=scores,
-            iou_threshold=nms_iou_threshold
+            bboxes=bboxes, scores=scores, iou_threshold=nms_iou_threshold
         )
 
         bboxes = bboxes[keep_indices]
@@ -578,41 +575,35 @@ def clean_cell_detections(
         height = float(heights[i])
         area = float(areas[i])
 
-        cells.append(CellInfo(
-            uid=i,
-            cls_id=cls_ids_array[i],
-            label=label_name,
-            score=float(scores[i]),
-            bbox=[left, top, right, bottom],
-            width=width,
-            height=height,
-            cx=(left + right) * 0.5,
-            cy=(top + bottom) * 0.5,
-            area=area
-        ))
+        cells.append(
+            CellInfo(
+                uid=i,
+                cls_id=cls_ids_array[i],
+                label=label_name,
+                score=float(scores[i]),
+                bbox=[left, top, right, bottom],
+                width=width,
+                height=height,
+                cx=(left + right) * 0.5,
+                cy=(top + bottom) * 0.5,
+                area=area,
+            )
+        )
 
-    sort_row_list = group_cells_by_rows_np(
-        cells,
-        tol=border_diff_threshold
-    )
+    sort_row_list = group_cells_by_rows_np(cells, tol=border_diff_threshold)
 
-    col_info = group_cells_by_columns_np(
-        sort_row_list,
-        tol=border_diff_threshold
-    )
+    col_info = group_cells_by_columns_np(sort_row_list, tol=border_diff_threshold)
 
-    return format_table_info(
-        table_info=table_info,
-        col_info=col_info
-    )
+    return format_table_info(table_info=table_info, col_info=col_info)
 
 
 # 过滤过小的表格cell
 def table_cell_category(
-        blocks: list[ParsingResult],
-        cell_image: ImageResponse,
-        table_w: float,
-        table_h: float) -> Literal["formula", "text", "unknown"]:
+    blocks: list[ParsingResult],
+    cell_image: ImageResponse,
+    table_w: float,
+    table_h: float,
+) -> Literal["formula", "text", "unknown"]:
     limit_w = max(table_w * 0.1, 50)
     limit_h = max(table_h * 0.1, 50)
 
@@ -703,11 +694,7 @@ def remove_repeat_rows(table_info: TableInfo) -> TableInfo:
             row_info=[rows[item.index]] + [rows[index] for index in item.overlap]
         )
 
-    new_rows = [
-        row
-        for row in rows
-        if not row.remove
-    ]
+    new_rows = [row for row in rows if not row.remove]
 
     table_info.table_list = new_rows
     return table_info
