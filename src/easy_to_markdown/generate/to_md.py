@@ -19,7 +19,7 @@ from easy_to_markdown.generate import (
 )
 from easy_to_markdown.generate.set_block_content import SetBlockContent
 from easy_to_markdown.llm_model import APIModelConfig
-from easy_to_markdown.pkg.common import ensure_dir
+from easy_to_markdown.pkg.common import contains_html, ensure_dir
 from easy_to_markdown.pkg.enum_class import BlockType
 from easy_to_markdown.pkg.format_table import (
     Table,
@@ -239,7 +239,11 @@ class MarkdownJsonWriter:
                 content = (
                     cell.block_content.content if cell.block_content is not None else ""
                 )
-                table_cell.append(TableCell(text=content, bbox=cell.bbox))
+                table_cell.append(
+                    TableCell(
+                        text=content, bbox=cell.bbox, is_html=contains_html(content)
+                    )
+                )
 
             if len(table_cell) > 0:
                 rows_list.append(table_cell)

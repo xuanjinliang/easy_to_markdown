@@ -1,6 +1,12 @@
 import os
-from typing import Any
 import re
+from typing import Any
+
+HTML_PATTERN = re.compile(r"</?[a-zA-Z][a-zA-Z0-9]*(?:\s+[^<>]*?)?\s*/?>")
+
+
+def contains_html(text: str) -> bool:
+    return bool(HTML_PATTERN.search(text))
 
 
 def ensure_dir(path: str | list[str]):
@@ -13,7 +19,7 @@ def ensure_dir(path: str | list[str]):
 
 def chunk_list(data: list[Any], size=10):
     for i in range(0, len(data), size):
-        yield data[i:i + size]
+        yield data[i : i + size]
 
 
 def remove_fenced_code_block(text: str) -> str:
@@ -47,10 +53,7 @@ def calc_overlap_ratio(bbox1: list[float], bbox2: list[float]) -> float:
     if x2 <= x1 or y2 <= y1:
         return 0.0
 
-    intersection = (
-            (x2 - x1) *
-            (y2 - y1)
-    )
+    intersection = (x2 - x1) * (y2 - y1)
 
     area1 = get_area(bbox1)
     area2 = get_area(bbox2)
