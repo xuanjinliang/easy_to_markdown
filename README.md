@@ -1,6 +1,6 @@
 # easy_to_markdown
 
-[![PyPI](https://img.shields.io/badge/PyPI-v0.1.1-blue)](https://pypi.org/project/easy-to-markdown/)
+[![PyPI](https://img.shields.io/badge/PyPI-v0.1.2-blue)](https://pypi.org/project/easy-to-markdown/)
 
 ## Overview
 
