@@ -58,6 +58,7 @@ class ColumnsInfo(ContainerInfo):
     block_content: ModelInfo | None = None
     ocr_content: OCRContent | None = None
     columns_blocks: FileParsingResult | None = None
+    remove: bool = False
 
 
 class RowInfo(ContainerInfo):

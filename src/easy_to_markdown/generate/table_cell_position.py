@@ -409,6 +409,7 @@ def format_table_info(
             )
             rows_list.append(columns_info)
 
+        rows_list = remove_repeat_columnsInfo(rows_list)
         if not rows_list:
             continue
 
@@ -640,20 +641,79 @@ def table_cell_category(
     return "text"
 
 
-def _get_area(block: RowInfo) -> float:
+def _get_area_columns(block: ColumnsInfo) -> float:
     return get_area(block.bbox)
 
 
-def _calc_overlap_ratio(block1: RowInfo, block2: RowInfo) -> float:
+def _calc_overlap_ratio_columns(block1: ColumnsInfo, block2: ColumnsInfo) -> float:
     return calc_overlap_ratio(block1.bbox, block2.bbox)
 
 
-def filter_overlap_by_area(row_info: list[RowInfo], threshold: float = 0.8):
+def filter_overlap_by_area_columns(
+    columns_info: list[ColumnsInfo], threshold: float = 0.8
+):
+    if len(columns_info) < 2:
+        return
+
+    columns_info.sort(
+        key=lambda row: _get_area_columns(row),
+        reverse=True,
+    )
+
+    kept_blocks = []
+
+    for block in columns_info:
+        should_remove = False
+
+        for kept_block in kept_blocks:
+            ratio = _calc_overlap_ratio_columns(
+                kept_block,
+                block,
+            )
+
+            if ratio >= threshold:
+                should_remove = True
+                break
+
+        if should_remove:
+            block.remove = True
+        else:
+            kept_blocks.append(block)
+
+
+def remove_repeat_columnsInfo(list_columnsInfo: list[ColumnsInfo]) -> list[ColumnsInfo]:
+    if len(list_columnsInfo) == 0:
+        return list_columnsInfo
+
+    bbox_list = [item.bbox for item in list_columnsInfo]
+    overlap_result = get_overlap_result_np(bbox_list, no_duplicate=True)
+
+    for item in overlap_result:
+        if len(item.overlap) == 0:
+            continue
+
+        filter_overlap_by_area_columns(
+            columns_info=[list_columnsInfo[item.index]]
+            + [list_columnsInfo[index] for index in item.overlap]
+        )
+
+    return [column for column in list_columnsInfo if not column.remove]
+
+
+def _get_area_row(block: RowInfo) -> float:
+    return get_area(block.bbox)
+
+
+def _calc_overlap_ratio_row(block1: RowInfo, block2: RowInfo) -> float:
+    return calc_overlap_ratio(block1.bbox, block2.bbox)
+
+
+def filter_overlap_by_area_row(row_info: list[RowInfo], threshold: float = 0.8):
     if len(row_info) < 2:
         return
 
     row_info.sort(
-        key=lambda row: _get_area(row),
+        key=lambda row: _get_area_row(row),
         reverse=True,
     )
 
@@ -663,7 +723,7 @@ def filter_overlap_by_area(row_info: list[RowInfo], threshold: float = 0.8):
         should_remove = False
 
         for kept_block in kept_blocks:
-            ratio = _calc_overlap_ratio(
+            ratio = _calc_overlap_ratio_row(
                 kept_block,
                 block,
             )
@@ -690,7 +750,7 @@ def remove_repeat_rows(table_info: TableInfo) -> TableInfo:
         if len(item.overlap) == 0:
             continue
 
-        filter_overlap_by_area(
+        filter_overlap_by_area_row(
             row_info=[rows[item.index]] + [rows[index] for index in item.overlap]
         )
 

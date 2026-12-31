@@ -7,7 +7,9 @@ class OverlapInfo(BaseModel):
     overlap: list[int]
 
 
-def get_overlap_result_np(coordinate: list[list[float]], no_duplicate: bool = False) -> list[OverlapInfo]:
+def get_overlap_result_np(
+    coordinate: list[list[float]], no_duplicate: bool = False
+) -> list[OverlapInfo]:
     boxes = np.array(coordinate, dtype=np.float32)
 
     x1 = boxes[:, 0]
@@ -16,10 +18,10 @@ def get_overlap_result_np(coordinate: list[list[float]], no_duplicate: bool = Fa
     y2 = boxes[:, 3]
 
     overlap_matrix = (
-            (x2[:, None] > x1[None, :]) &
-            (x2[None, :] > x1[:, None]) &
-            (y2[:, None] > y1[None, :]) &
-            (y2[None, :] > y1[:, None])
+        (x2[:, None] > x1[None, :])
+        & (x2[None, :] > x1[:, None])
+        & (y2[:, None] > y1[None, :])
+        & (y2[None, :] > y1[:, None])
     )
 
     if no_duplicate:
@@ -31,7 +33,5 @@ def get_overlap_result_np(coordinate: list[list[float]], no_duplicate: bool = Fa
         OverlapInfo(index=i, overlap=np.where(overlap_matrix[i])[0].tolist())
         for i in range(len(coordinate))
     ]
-
-
 
     return result
